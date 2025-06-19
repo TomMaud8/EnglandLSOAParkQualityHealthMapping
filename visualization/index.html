@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>England County Park Health Scores</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+    <style>
+        html, body { margin:0; padding:0; height:100%; font-family:sans-serif; }
+        #controls { padding:10px; background:#f0f0f0; }
+        #map { width:100%; height:90%; }
+    </style>
+</head>
+<body>
+
+<div id="controls">
+    <label><strong>Select a county:</strong>
+        <select id="countySelect">
+            <option value="greater-london">Greater London</option>
+            <option value="west-yorkshire">West Yorkshire</option>
+            <option value="manchester">Manchester</option>
+            <option value="rutland">Rutland</option>
+            <option value="bedfordshire">Bedfordshire</option>
+        </select>
+    </label>
+</div>
+
+<div id="map"></div>
+
+<script>
+    // Initialize map (England as center)
+    const map = L.map("map").setView([53.5, -1.5], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap contributors",
+    }).addTo(map);
+
+    // Park polygons
+    let parkLayer = L.layerGroup().addTo(map);
+    // Highlight park influence zones
+    let zoneHighlightLayer = L.geoJSON(null, {
+        style: {
+            color: 'orange',
+            weight: 3,
+            fillOpacity: 0.1
+        }
+    }).addTo(map);
+    // County boundary
+    let countyBoundaryLayer;
+    // Get the correct park influence zones through looking up the OSM ID
+    let influenceZonesByOsmId = {};
+
+    // Main function
+    async function loadCountyData(county) {
+        parkLayer.clearLayers();
+        zoneHighlightLayer.clearLayers();
+        influenceZonesByOsmId = {};
+        if (countyBoundaryLayer) {
+            map.removeLayer(countyBoundaryLayer);
+            countyBoundaryLayer = null;
+        }
+
+        // Load data
+        const [activityData, healthData, zoneGeoJson] = await Promise.all([
+            d3.csv(`../results/scores/activities/park_scores_${county}.csv`),
+            d3.csv(`../results/scores/health/park_scores_health_${county}.csv`),
+            fetch(`../results/zones/influence_zones_${county}.geojson`).then(r => r.json())
+        ]);
+
+        // Index influence zones by OSM ID
+        for (const feature of zoneGeoJson.features) {
+            influenceZonesByOsmId[feature.properties.osm_id] = feature;
+        }
+
+        // Get the park scores (activity categories and health aspects) and put them into a dictionary
+        const parkScores = {};
+
+        activityData.forEach(row => {
+            parkScores[row.osm_id] = {
+                name: row.name,
+                osm_id: row.osm_id,
+                activityScores: {},
+                healthScores: {}
+            };
+            for (const [key, value] of Object.entries(row)) {
+                if (!['osm_id', 'name'].includes(key)) {
+                    parkScores[row.osm_id].activityScores[key] = parseFloat(value);
+                }
+            }
+        });
+
+        healthData.forEach(row => {
+            if (!parkScores[row.osm_id]) {
+                parkScores[row.osm_id] = {
+                    name: row.name,
+                    osm_id: row.osm_id,
+                    activityScores: {},
+                    healthScores: {}
+                };
+            }
+            for (const [key, value] of Object.entries(row)) {
+                if (!['osm_id', 'name'].includes(key)) {
+                    parkScores[row.osm_id].healthScores[key] = parseFloat(value);
+                }
+            }
+        });
+
+        // Load and outline county boundary
+        const countyGeo = await fetch(`../osmium_extractor/counties_geojson/${county}.geojson`).then(r => r.json());
+        countyBoundaryLayer = L.geoJSON(countyGeo, {
+            style: { color: '#666', weight: 1, fillOpacity: 0 },
+        }).addTo(map);
+        map.fitBounds(countyBoundaryLayer.getBounds());
+
+        const getFillColor = score => {
+            const norm = Math.min(1, Math.abs(score) / 1.5);
+            const green = Math.floor(255 * norm);
+            return `rgba(0, ${green}, 0, 0.6)`;
+        };
+
+        // Park polygon rendering
+        for (const osm_id of Object.keys(parkScores)) {
+            try {
+                const resp = await fetch(`../osmium_extractor/parks_geojson/${osm_id}.geojson`);
+                if (!resp.ok) continue;
+                const geojson = await resp.json();
+                const features = geojson.features || [];
+                const polygons = features.filter(f => f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon");
+                if (polygons.length === 0) continue;
+
+                const parkData = parkScores[osm_id];
+                const allScores = { ...parkData.activityScores, ...parkData.healthScores };
+                const avgAbsScore = Object.values(allScores).reduce((a, b) => a + b, 0) / Object.values(allScores).length;
+                const fillColor = getFillColor(avgAbsScore);
+
+                // Park selection
+                const parkGeo = L.geoJSON(polygons, {
+                    style: {
+                        color: "black",
+                        weight: 1,
+                        fillColor,
+                        fillOpacity: 0.6
+                    },
+                    onEachFeature: (feature, layer) => {
+                        let popup = `<strong>${parkData.name}</strong><br>`;
+                        if (Object.keys(parkData.activityScores).length > 0) {
+                            popup += `<strong>Activity</strong><br>`;
+                            for (const [cat, score] of Object.entries(parkData.activityScores)) {
+                                popup += `${cat}: ${score.toFixed(3)}<br>`;
+                            }
+                            popup += "<br>";
+                        }
+                        if (Object.keys(parkData.healthScores).length > 0) {
+                            popup += `<strong>Health</strong><br>`;
+                            for (const [h, s] of Object.entries(parkData.healthScores)) {
+                                popup += `${h}: ${s.toFixed(3)}<br>`;
+                            }
+                        }
+
+                        layer.bindPopup(popup);
+
+                        // Highlight selected park influence zone polygon
+                        layer.on("click", () => {
+                            zoneHighlightLayer.clearLayers();
+                            const zoneFeature = influenceZonesByOsmId[osm_id];
+                            if (zoneFeature) {
+                                zoneHighlightLayer.addData(zoneFeature);
+                            }
+                        });
+                    }
+                });
+
+                parkGeo.addTo(parkLayer);
+            } catch (e) {
+                console.warn(`Park ${osm_id} failed:`, e);
+            }
+        }
+    }
+
+    // On load
+    loadCountyData(document.getElementById("countySelect").value);
+    // County selection
+    document.getElementById("countySelect").addEventListener("change", function () {
+        loadCountyData(this.value);
+    });
+</script>
+
+</body>
+</html>

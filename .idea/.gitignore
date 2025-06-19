@@ -1,0 +1,14 @@
+# Default ignored files
+/shelf/
+/workspace.xml
+# Editor-based HTTP Client requests
+/httpRequests/
+# Datasource local storage ignored files
+/dataSources/
+/dataSources.local.xml
+
+# Ignore repositories
+../cache
+../osmium_extractor/counties_geojson
+../osmium_extractor/counties_osm
+../osmium_extractor/parks_geojson

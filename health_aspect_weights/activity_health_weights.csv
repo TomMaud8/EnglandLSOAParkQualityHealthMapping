@@ -1,0 +1,32 @@
+activity_category,health_aspect,num_benefits,weight
+cultural,Cognitive Health,1,0.1111111111111111
+cultural,General Health,1,0.1111111111111111
+cultural,Physical Health,1,0.1111111111111111
+cultural,Well-being,1,0.1111111111111111
+environmental,Cognitive Health,1,0.1111111111111111
+environmental,General Health,1,0.1111111111111111
+environmental,Mental Health,4,0.4444444444444444
+environmental,Physical Health,7,0.7777777777777778
+environmental,Social Health,2,0.2222222222222222
+environmental,Well-being,4,0.4444444444444444
+mind-body,Mental Health,3,0.3333333333333333
+mind-body,Physical Health,1,0.1111111111111111
+mind-body,Well-being,1,0.1111111111111111
+nature-appreciation,Cognitive Health,1,0.1111111111111111
+nature-appreciation,General Health,1,0.1111111111111111
+nature-appreciation,Mental Health,9,1.0
+nature-appreciation,Physical Health,7,0.7777777777777778
+nature-appreciation,Social Health,4,0.4444444444444444
+nature-appreciation,Well-being,4,0.4444444444444444
+physical,Cognitive Health,1,0.1111111111111111
+physical,General Health,1,0.1111111111111111
+physical,Mental Health,5,0.5555555555555556
+physical,Physical Health,8,0.8888888888888888
+physical,Social Health,2,0.2222222222222222
+physical,Well-being,3,0.3333333333333333
+social,Cognitive Health,2,0.2222222222222222
+social,General Health,1,0.1111111111111111
+social,Mental Health,5,0.5555555555555556
+social,Physical Health,4,0.4444444444444444
+social,Social Health,6,0.6666666666666666
+social,Well-being,3,0.3333333333333333
