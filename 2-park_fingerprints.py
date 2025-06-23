@@ -28,6 +28,7 @@ health_aspects = sorted(weight_table['health_aspect'].unique())
 activity_categories = sorted(activity_map['activity_category'].unique())
 
 # Normalize counter function to make sure tag weightings are fair and sum to 1
+# Reusable function to be used for elements and spaces
 def normalize_counter(counter):
     total = sum(counter.values())
     if total == 0:
@@ -40,11 +41,14 @@ def map_health_aspects(activity_counter):
     for activity, value in activity_counter.items():
         if activity not in activity_health_weighted:
             continue
+        # Multiply the activity category values by the weight of the health aspect in that category
+        # Sum the values up to get the health aspect results
         for aspect, weight in activity_health_weighted[activity].items():
             health_counter[aspect] += value * weight
     return health_counter
 
 # Element count extraction
+# Handle missing tags more safely than the original
 def extract_elements(park):
     collected = Counter()
     for node in park['elements']:
@@ -60,6 +64,7 @@ def extract_elements(park):
     return collected
 
 # Space count extraction
+# Same logic as original but written slightly differently for more robustness
 def extract_spaces(park):
     collected = Counter()
     for way, way_area in park.get('children', []):
@@ -150,6 +155,7 @@ df_activity = pd.DataFrame(characterizations_activity)
 df_health = pd.DataFrame(characterizations_health)
 
 # Making sure that all columns exist
+# Filling in missing columns for consistency
 for col in [f"{cat}_{kind}" for cat in activity_categories for kind in ['elements', 'spaces']]:
     if col not in df_activity.columns:
         df_activity[col] = 0

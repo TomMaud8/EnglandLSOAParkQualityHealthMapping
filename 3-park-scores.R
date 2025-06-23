@@ -1,5 +1,18 @@
 # Park activity category and health aspect scoring
 # Slight adaptations from the original for compatibility with new pipeline
+# Load park fingerprint data
+    # Area, number of features (elements), how much space those features take up (spaces)
+# Split features into categories (activity and health)
+# Compute expected values for each feature based on
+    # Area (bigger parks should have more)
+    # Number of elements (more total might mean more of each type)
+# Calculate residual scores
+    # If park has more than expected for size - get positive residual
+    # If less than expected - negative residual
+# Standardize residuals (z-scores)
+# Take average area-based and element-based z-scores and turn into a combined score
+# Fill in any missing scores with 0
+# Output two scoring tables (activity and health)
 suppressPackageStartupMessages(library(data.table))
 suppressPackageStartupMessages(library(plyr))
 suppressPackageStartupMessages(library(dplyr))
@@ -17,23 +30,25 @@ county_name <- command_args[2]
 process_fingerprints <- function(file_path, type, output_prefix, categories, area_suffix, node_suffix) {
   fingerprints <- fread(file_path)
 
-  # Coerce all measure vars to numeric (to prevent melt warnings)
+  # Convert all measure vars to numeric (to prevent melt warnings)
   measure_vars <- setdiff(names(fingerprints), c("osm_id", "name", "area", "total_elements"))
   fingerprints[, (measure_vars) := lapply(.SD, function(x) as.numeric(as.character(x))), .SDcols = measure_vars]
 
   # Constants
   THRESHOLD_LM_SPACES <- 0.05
   THRESHOLD_LM_ELEMENTS <- 2
+
+  # Variables for area and element scores
   area_vars <- paste0(categories, area_suffix)
   node_vars <- paste0(categories, node_suffix)
 
-  # Preprocessing
+  # Preprocessing the fingerprint data
   fingerprints[is.na(fingerprints)] <- 0
   fingerprints <- fingerprints[name != '']
   fingerprints[, name := as.factor(name)]
   fingerprints[, osm_id := as.factor(osm_id)]
 
-  # Convert each row into a park-specific triplet (park-variable-value)
+  # Convert each row into a park-specific triplet (park-variable-value) - melt into long format
   fingerprints_melt <- melt(fingerprints, id.vars = c('osm_id', 'name', 'area', 'total_elements'))
 
   # Area-based residuals
@@ -42,6 +57,7 @@ process_fingerprints <- function(file_path, type, output_prefix, categories, are
   fingerprints_area_melt[, log_area := log(1 + area, base = 2)]
 
   # Area linear regression fitting
+  # Predict expected feature value based on park size
   fit_area <- function(varname) {
     dt <- fingerprints_area_melt[variable == varname]
     dt <- copy(dt)
@@ -54,6 +70,7 @@ process_fingerprints <- function(file_path, type, output_prefix, categories, are
   }
 
   # Apply fitting across all area variables and standardize residuals for better comparability
+  # See how much a park deviates from the expected amount
   area_residuals <- lapply(area_vars, fit_area)
   area_residuals <- rbindlist(area_residuals)
   area_residuals[, residuals_zeta := scale(residuals)]
@@ -74,7 +91,7 @@ process_fingerprints <- function(file_path, type, output_prefix, categories, are
       dt[, residuals := 0]
       return(dt)
     }
-    model <- lm(log_value ~ log_area, data = dt[value > THRESHOLD_LM_ELEMENTS])
+    model <- lm(log_value ~ log_nodes, data = dt[value > THRESHOLD_LM_ELEMENTS])
     add_residuals(dt, model, var = "residuals")
   }
 
