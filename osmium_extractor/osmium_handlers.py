@@ -1,7 +1,3 @@
-# Helper Classes to process the OSM data
-# Kept exactly the same as the original but removed the AreaFind class because it is not needed in this adaption
-# In this case the incoming OSM files are county specific
-# Also some small naming adaptations
 import geopandas as gpd
 import osmium
 import shapely
@@ -10,14 +6,13 @@ from shapely import Point
 
 wkbfab = osmium.geom.WKBFactory()
 
-# Class for single park representation
+
 class Park:
     def __init__(self, osm_id, name, tags):
         self.osm_id = osm_id
         self.name = name
         self.tags = tags
 
-    # Extract geometry of the park from the park GeoJSON file
     def compute_shape_osmium(self, geojson, write=False):
         geometry = geojson[geojson['@id'] == self.osm_id].geometry
         if write:
@@ -27,11 +22,11 @@ class Park:
     def __repr__(self):
         return f"{self.name} -- osm_id: {self.osm_id}"
 
-# Collect all parks that fall within the geographic area
+
 class ParkCollectorHandler(osmium.SimpleHandler):
-    def __init__(self, county_limits, lat=0, lon=0, radius=0):
+    def __init__(self, city_limits, lat=0, lon=0, radius=0):
         osmium.SimpleHandler.__init__(self, )
-        self.county_limits = county_limits
+        self.city_limits = city_limits
         self.parks = []
 
         self.lat = lat
@@ -41,7 +36,6 @@ class ParkCollectorHandler(osmium.SimpleHandler):
         new_df = new_df.to_crs("epsg:32633")
         self.buffer = new_df.buffer(radius, resolution=20).to_crs(crs='EPSG:4326')
 
-    # Get park area and perform checks to see if it can be appropriately passed
     def area(self, area):
         dist = -1
         if area.tags.get('leisure') == 'park':
@@ -53,7 +47,7 @@ class ParkCollectorHandler(osmium.SimpleHandler):
                     centroid = area_geo.to_crs({'proj': "cea"}).centroid.to_crs(crs='EPSG:4326')
 
                     dist = haversine((self.lat, self.lon), (float(centroid.iloc[0].y), float(centroid.iloc[0].x)), unit=Unit.KILOMETERS)
-                if dist < self.radius and any(self.county_limits.contains(area_geo)):
+                if dist < self.radius and any(self.city_limits.contains(area_geo)):
                     tags = {}
                     for tag in area.tags:
                         tags[tag.k] = tag.v
@@ -64,17 +58,17 @@ class ParkCollectorHandler(osmium.SimpleHandler):
             except RuntimeError as e:
                 print(e)
 
-# Wrapper class that applies the ParkCollectorHandler to a provided OSM file
+
 class ParkCollector:
     def __init__(self, file):
         self.file = file
 
-    def collect_parks(self, county_limits, lat, lon, radius):
-        h = ParkCollectorHandler(county_limits, lat, lon, radius)
+    def collect_parks(self, city_limits, lat, lon, radius):
+        h = ParkCollectorHandler(city_limits, lat, lon, radius)
         h.apply_file(self.file)
         return h.parks
 
-# Class to collect all nodes and areas that are included in a park's boundary
+
 class CollectorHandler(osmium.SimpleHandler):
     def __init__(self, parent_area):
         osmium.SimpleHandler.__init__(self)
@@ -109,3 +103,18 @@ class CollectorHandler(osmium.SimpleHandler):
                         self.spaces.append((area.orig_id(), tags, intersection_area_ha))
         except RuntimeError as rte:
             print(rte)
+
+
+class AreaFind(osmium.SimpleHandler):
+    def __init__(self, id_find):
+        osmium.SimpleHandler.__init__(self)
+        self.osm_id = id_find
+        self.name = ""
+
+    def area(self, area):
+        if self.osm_id == area.orig_id():
+            self.name = area.tags.get("name", "")
+            tags = {}
+            for tag in area.tags:
+                tags[tag.k] = tag.v
+            self.tags = tags

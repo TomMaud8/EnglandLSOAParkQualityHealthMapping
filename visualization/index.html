@@ -76,7 +76,7 @@
     let parkLayer = L.layerGroup().addTo(map);
     // Park influence zones
     let zoneHighlightLayer = L.geoJSON(null, {
-        style: { color: 'orange', weight: 3, fillOpacity: 0.1 }
+        style: { color: 'blue', weight: 3, fillOpacity: 0.1 }
     }).addTo(map);
     // County polygon outline
     let countyBoundaryLayer;
@@ -231,7 +231,7 @@
                                 const matches = prescriptionData.features.filter(f => f.properties.osm_id.toString() === osm_id.toString());
                                 const outcomeSums = {};
                                 const outcomeCounts = {};
-
+                                // Sum values and track the counts to get the averages
                                 matches.forEach(match => {
                                     for (const [key, value] of Object.entries(match.properties)) {
                                         if (key.startsWith("o_") && typeof value === "number") {

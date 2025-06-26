@@ -1,6 +1,7 @@
 # Ignore repositories
 /cache
-/osmium_extractor/counties_geojson
-/osmium_extractor/counties_osm
+/osmium_extractor/cities_geojson
+/osmium_extractor/regions_geojson
 /osmium_extractor/parks_geojson
+/osmium_extractor/lsoas_geojson
 /data/medsat
