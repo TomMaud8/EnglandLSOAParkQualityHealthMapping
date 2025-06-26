@@ -1,0 +1,74 @@
+import geopandas as gpd
+import pandas as pd
+import argparse
+
+def load_data(city):
+    lsoa_path = f"osmium_extractor/lsoas_geojson/{city}_lsoas_with_prescriptions.geojson"
+    zones_path = f"./results/zones/influence_zones_{city}.geojson"
+    activity_scores_path = f"./results/scores/parks/activities/park_scores_{city}.csv"
+    health_scores_path = f"./results/scores/parks/health/park_scores_{city}.csv"
+
+    lsoa_gdf = gpd.read_file(lsoa_path).to_crs("EPSG:3857")
+    zones_gdf = gpd.read_file(zones_path).to_crs("EPSG:3857")
+    activity_df = pd.read_csv(activity_scores_path)
+    health_df = pd.read_csv(health_scores_path)
+
+    return lsoa_gdf, zones_gdf, activity_df, health_df
+
+def compute_weighted_scores(lsoa_gdf, zones_gdf, scores_df, score_type):
+    score_columns = [col for col in scores_df.columns if col not in ['osm_id', 'name']]
+
+    # Ensure consistent osm_id types for merging
+    zones_gdf['osm_id'] = zones_gdf['osm_id'].astype(str)
+    scores_df['osm_id'] = scores_df['osm_id'].astype(str)
+
+    merged_gdf = zones_gdf.merge(scores_df, on="osm_id")
+
+    results = []
+
+    for _, lsoa in lsoa_gdf.iterrows():
+        lsoa_code = str(lsoa.get("geography code", "unknown"))
+        lsoa_geom = lsoa.geometry
+        lsoa_area = lsoa_geom.area
+
+        scores_accum = {col: 0.0 for col in score_columns}
+
+        for _, park in merged_gdf.iterrows():
+            intersection = lsoa_geom.intersection(park.geometry)
+            if not intersection.is_empty:
+                intersect_area = intersection.area
+                weight = intersect_area / lsoa_area
+                for col in score_columns:
+                    scores_accum[col] += park[col] * weight
+
+        if any(value != 0.0 for value in scores_accum.values()):
+            scores_accum = {"lsoa_code": lsoa_code, **scores_accum}
+            results.append(scores_accum)
+
+    df = pd.DataFrame(results)
+    if not df.empty:
+        cols = ["lsoa_code"] + [col for col in df.columns if col != "lsoa_code"]
+        df = df[cols]
+
+    return df
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--city", required=True, help="City name, e.g., london")
+    args = parser.parse_args()
+    city = args.city.lower()
+
+    lsoa_gdf, zones_gdf, activity_df, health_df = load_data(city)
+
+    print("Computing activity category scores...")
+    activity_scores = compute_weighted_scores(lsoa_gdf, zones_gdf, activity_df, "activity")
+    activity_scores.to_csv(f"./results/scores/lsoas/activities/lsoa_scores_{city}.csv", index=False)
+
+    print("Computing health scores...")
+    health_scores = compute_weighted_scores(lsoa_gdf, zones_gdf, health_df, "health")
+    health_scores.to_csv(f"./results/scores/lsoas/health/lsoa_scores_{city}.csv", index=False)
+
+    print("Done.")
+
+if __name__ == "__main__":
+    main()
