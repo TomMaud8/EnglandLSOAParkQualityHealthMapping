@@ -24,6 +24,9 @@ def extract_prescription_data(city):
     city_union = city_boundary.geometry.unary_union
     in_city = medsat[medsat.geometry.centroid.within(city_union)]
 
+    # Convert to WGS84 for Leaflet
+    in_city = in_city.to_crs(epsg=4326)
+
     print(f"Filtered {len(in_city)} LSOAs within {city.title()}.")
 
     output_path = os.path.join(output_dir, f"{city.lower().replace(' ', '_')}_lsoas_with_prescriptions.geojson")
