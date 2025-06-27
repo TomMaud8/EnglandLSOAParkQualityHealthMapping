@@ -1,6 +1,7 @@
 import geopandas as gpd
 import pandas as pd
 import argparse
+import os
 
 def load_data(city):
     lsoa_path = f"osmium_extractor/lsoas_geojson/{city}_lsoas_with_prescriptions.geojson"
@@ -12,6 +13,9 @@ def load_data(city):
     zones_gdf = gpd.read_file(zones_path).to_crs("EPSG:3857")
     activity_df = pd.read_csv(activity_scores_path)
     health_df = pd.read_csv(health_scores_path)
+
+    # Normalize health column names to lowercase
+    health_df.columns = [col.lower() if col.lower() in ['anxiety','asthma','depression','diabetes','hypertension','osm_id','name'] else col for col in health_df.columns]
 
     return lsoa_gdf, zones_gdf, activity_df, health_df
 

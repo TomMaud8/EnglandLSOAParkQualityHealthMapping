@@ -125,6 +125,10 @@ for (burden in c("Anxiety", "Asthma", "Depression", "Diabetes", "Hypertension"))
 # Sum by park across all activity categories for each burden
 health_scores <- joined[, lapply(.SD, sum), by = .(osm_id, name), .SDcols = c("Anxiety", "Asthma", "Depression", "Diabetes", "Hypertension")]
 
+# Make health score column names lowercase
+setnames(health_scores, old = names(health_scores)[3:ncol(health_scores)],
+         new = tolower(names(health_scores)[3:ncol(health_scores)]))
+
 # Save to file
 health_output_file <- paste0("results/scores/parks/health/park_scores_", city_name, ".csv")
 dir.create(dirname(health_output_file), showWarnings = FALSE, recursive = TRUE)
