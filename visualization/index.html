@@ -2,17 +2,37 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>Park Quality Health Mapping</title>
+    <title>City LSOA Health Mapping</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
-    <!-- Styling -->
     <style>
-        html, body { margin:0; padding:0; height:100%; font-family:sans-serif; display: flex; flex-direction: column; }
-        #controls { padding:10px; background:#f0f0f0; }
-        #map { width:100%; height:60%; position: relative; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: sans-serif;
+            height: 100%;
+        }
+
+        body {
+            display: block;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        #controls {
+            padding: 10px;
+            background: #f0f0f0;
+        }
+
+        #map {
+            width: 100%;
+            height: 60vh;
+            position: relative;
+        }
+
         #legend {
             position: absolute;
             bottom: 10px;
@@ -23,37 +43,82 @@
             border: 1px solid #ccc;
             z-index: 1000;
         }
-        #parkInfo { display: flex; flex-direction: row; flex-wrap: wrap; gap: 20px; padding:10px; background:#fff; height:40%; overflow:auto; border-top:1px solid #ccc; }
-        .infoBlock { flex: 1; min-width: 200px; vertical-align: top; display: flex; flex-direction: column; justify-content: flex-start; }
-        .infoBlock h3 { margin-top: 0; }
-        .scoreBarContainer { position: relative; background: #eee; height: 10px; width: 100%; margin-bottom: 4px; }
-        .scoreBarFill { position: absolute; top: 0; bottom: 0; background: green; }
-        .legend-box { display: inline-block; width: 20px; height: 10px; margin-right: 5px; vertical-align: middle; }
+
+        #parkInfo {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 10px;
+            background: #fff;
+            border-top: 1px solid #ccc;
+        }
+
+        #parkDetails {
+            display: none;
+            padding: 10px;
+            background: #fafafa;
+            border-top: 1px solid #ccc;
+            flex-wrap: wrap;
+        }
+
+        .infoBlock {
+            flex: 1;
+            min-width: 200px;
+            vertical-align: top;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .infoBlock h3 {
+            margin-top: 0;
+        }
+
+        .scoreBarContainer {
+            position: relative;
+            background: #eee;
+            height: 10px;
+            width: 100%;
+            margin-bottom: 4px;
+        }
+
+        .scoreBarFill {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: green;
+        }
+
+        .legend-box {
+            display: inline-block;
+            width: 20px;
+            height: 10px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        #toggleParkInfo {
+            margin: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
-<h1>Park Quality Health Mapping</h1>
-<!-- County selector -->
+<h1>City LSOA Health Mapping</h1>
 <div id="controls">
-    <label><strong>Select a county:</strong>
-        <select id="countySelect">
-            <option value="greater-london">Greater London</option>
-            <option value="west-yorkshire">West Yorkshire</option>
-            <option value="manchester">Manchester</option>
-            <option value="rutland">Rutland</option>
-            <option value="bedfordshire">Bedfordshire</option>
-        </select>
+    <label><strong>Select a city:</strong>
+        <select id="citySelect"></select>
     </label>
+    <button id="toggleParkInfo">Show Park Info</button>
 </div>
-<!-- Map park polygon colouring legend -->
 <div id="map">
     <div id="legend">
         <div><span class="legend-box" style="background: #a50026"></span> -5</div>
         <div><span class="legend-box" style="background: #d73027"></span> -4</div>
         <div><span class="legend-box" style="background: #f46d43"></span> -3</div>
         <div><span class="legend-box" style="background: #fdae61"></span> -2</div>
-        <div><span class="legend-box" style="background: #cccccc"></span> -1</div>
-        <div><span class="legend-box" style="background: #cccccc"></span> 0</div>
+        <div><span class="legend-box" style="background: #cccccc"></span> -1 / 0</div>
         <div><span class="legend-box" style="background: #a6d96a"></span> +1</div>
         <div><span class="legend-box" style="background: #66bd63"></span> +2</div>
         <div><span class="legend-box" style="background: #1a9850"></span> +3</div>
@@ -61,240 +126,8 @@
         <div><span class="legend-box" style="background: #004529"></span> +5</div>
     </div>
 </div>
-
-<div id="parkInfo"><em>Click on a park to get information...</em></div>
-
-<script>
-    // Initialize leaflet map
-    const map = L.map("map").setView([53.5, -1.5], 6);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-    }).addTo(map);
-
-    // Layer initialization
-    // Park polygons
-    let parkLayer = L.layerGroup().addTo(map);
-    // Park influence zones
-    let zoneHighlightLayer = L.geoJSON(null, {
-        style: { color: 'blue', weight: 3, fillOpacity: 0.1 }
-    }).addTo(map);
-    // County polygon outline
-    let countyBoundaryLayer;
-    // Lookup map of zones
-    let influenceZonesByOsmId = {};
-    // Prescription points
-    let prescriptionData = null;
-
-    // Park polygon colour palette
-    const colorPalette = [
-        '#a50026', '#d73027', '#f46d43', '#fdae61',
-        '#cccccc', '#cccccc', '#a6d96a', '#66bd63',
-        '#1a9850', '#006837', '#004529'
-    ];
-
-    // Colour scaling
-    const colorScale = d3.scaleThreshold()
-        .domain([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4])
-        .range(colorPalette);
-
-    const getFillColor = score => colorScale(score);
-
-    // Main function to load county data
-    async function loadCountyData(county) {
-        parkLayer.clearLayers();
-        zoneHighlightLayer.clearLayers();
-        influenceZonesByOsmId = {};
-        if (countyBoundaryLayer) {
-            map.removeLayer(countyBoundaryLayer);
-            countyBoundaryLayer = null;
-        }
-
-        // Load data
-        const [activityData, healthData, zoneGeoJson, fingerprints] = await Promise.all([
-            d3.csv(`../results/scores/activities/park_scores_${county}.csv`),
-            d3.csv(`../results/scores/health/park_scores_health_${county}.csv`),
-            fetch(`../results/zones/influence_zones_${county}.geojson`).then(r => r.json()),
-            d3.csv(`../results/fingerprints/activities/park_fingerprints_${county}.csv`)
-        ]);
-
-        // Try get prescription data
-        try {
-            prescriptionData = await fetch(`../results/prescriptions/prescriptions_${county}.geojson`).then(r => r.json());
-        } catch (err) {
-            console.warn("No prescription data found for", county);
-            prescriptionData = null;
-        }
-
-        // Index the zones by the park OSM ID for faster lookup
-        zoneGeoJson.features.forEach(f => {
-            influenceZonesByOsmId[f.properties.osm_id] = f;
-        });
-
-        // Get park area from fingerprints
-        const parkAreaMap = {};
-        fingerprints.forEach(row => {
-            parkAreaMap[row.osm_id] = parseFloat(row.area);
-        });
-
-        // Get park scores
-        const parkScores = {};
-        activityData.forEach(row => {
-            parkScores[row.osm_id] = {
-                name: row.name,
-                osm_id: row.osm_id,
-                activityScores: {},
-                healthScores: {},
-                area: parkAreaMap[row.osm_id] || null
-            };
-            for (const [key, value] of Object.entries(row)) {
-                if (!['osm_id', 'name'].includes(key)) {
-                    parkScores[row.osm_id].activityScores[key] = parseFloat(value);
-                }
-            }
-        });
-
-        healthData.forEach(row => {
-            if (!parkScores[row.osm_id]) {
-                parkScores[row.osm_id] = {
-                    name: row.name,
-                    osm_id: row.osm_id,
-                    activityScores: {},
-                    healthScores: {},
-                    area: parkAreaMap[row.osm_id] || null
-                };
-            }
-            for (const [key, value] of Object.entries(row)) {
-                if (!['osm_id', 'name'].includes(key)) {
-                    parkScores[row.osm_id].healthScores[key] = parseFloat(value);
-                }
-            }
-        });
-
-        // Get the county boundary and adjust zoom on it when it is selected
-        const countyGeo = await fetch(`../osmium_extractor/counties_geojson/${county}.geojson`).then(r => r.json());
-        countyBoundaryLayer = L.geoJSON(countyGeo, {
-            style: { color: '#666', weight: 1, fillOpacity: 0 },
-        }).addTo(map);
-        map.fitBounds(countyBoundaryLayer.getBounds());
-
-        // Render park polygon and set up the click response behaviour
-        for (const osm_id of Object.keys(parkScores)) {
-            try {
-                const resp = await fetch(`../osmium_extractor/parks_geojson/${osm_id}.geojson`);
-                if (!resp.ok) continue;
-                const geojson = await resp.json();
-                const polygons = geojson.features.filter(f => f.geometry.type === "Polygon" || f.geometry.type === "MultiPolygon");
-                if (polygons.length === 0) continue;
-
-                const parkData = parkScores[osm_id];
-                const healthScores = Object.values(parkData.healthScores);
-                const avgHealthScore = healthScores.length > 0 ? healthScores.reduce((a, b) => a + b, 0) / healthScores.length : 0;
-                const fillColor = getFillColor(avgHealthScore);
-
-                // Click handler definition
-                const parkGeo = L.geoJSON(polygons, {
-                    style: {
-                        color: "black",
-                        weight: 2.5,
-                        fillColor,
-                        fillOpacity: 0.6
-                    },
-                    onEachFeature: (feature, layer) => {
-                        layer.on("click", () => {
-                            zoneHighlightLayer.clearLayers();
-
-                            const zoneFeature = influenceZonesByOsmId[osm_id];
-                            let zoneArea = null;
-                            if (zoneFeature) {
-                                zoneHighlightLayer.addData(zoneFeature);
-                                zoneArea = turf.area(zoneFeature) / 10000;
-                            }
-                            // Provide the information block under the map
-                            let html = `
-                            <div class="infoBlock">
-                              <h3>${parkData.name}</h3>
-                              <p><strong>Park area:</strong> ${parkData.area?.toFixed(2)} ha<br>` + (zoneArea ? `<strong>Influence zone area:</strong> ${zoneArea.toFixed(2)} ha` : "") + `</p></div><div class="infoBlock"><strong>Activity Scores</strong><br>`;
-                                for (const [cat, score] of Object.entries(parkData.activityScores)) {
-                                    const norm = (score + 5) / 10 * 100;
-                                    html += `${cat}: ${score.toFixed(3)}<br>
-                              <div class="scoreBarContainer"><div class="scoreBarFill" style="left: 0; width: ${norm}%;"></div></div>`;
-                                }
-                                html += `</div><div class="infoBlock"><strong>Health Scores</strong><br>`;
-                                    for (const [h, s] of Object.entries(parkData.healthScores)) {
-                                        const norm = (s + 5) / 10 * 100;
-                                        html += `${h}: ${s.toFixed(3)}<br>
-                              <div class="scoreBarContainer"><div class="scoreBarFill" style="left: 0; width: ${norm}%;"></div></div>`;
-                            }
-
-                            // Get prescription data and summarize
-                            if (prescriptionData) {
-                                const matches = prescriptionData.features.filter(f => f.properties.osm_id.toString() === osm_id.toString());
-                                const outcomeSums = {};
-                                const outcomeCounts = {};
-                                // Sum values and track the counts to get the averages
-                                matches.forEach(match => {
-                                    for (const [key, value] of Object.entries(match.properties)) {
-                                        if (key.startsWith("o_") && typeof value === "number") {
-                                            const outcome = key.replace("o_", "").replace(/_quantity_per_capita$/, "").replace(/_/g, ' ');
-                                            outcomeSums[outcome] = (outcomeSums[outcome] || 0) + value;
-                                            outcomeCounts[outcome] = (outcomeCounts[outcome] || 0) + 1;
-                                        }
-                                    }
-                                });
-
-                                html += `</div><div class="infoBlock"><strong>Avg. Prescription Burden Per Capita (2019 & 2020)</strong><br>`;
-
-                                // Organizing of prescription data output
-                                const buckets = {
-                                    regular: [],
-                                    opioids: null,
-                                    ome: null,
-                                    total: null
-                                };
-
-                                for (const [outcome, sum] of Object.entries(outcomeSums)) {
-                                    const avg = sum / outcomeCounts[outcome];
-                                    const lower = outcome.toLowerCase();
-
-                                    if (lower.includes("ome per capita")) {
-                                        buckets.ome = { outcome, avg };
-                                    } else if (lower.includes("total")) {
-                                        buckets.total = { outcome, avg };
-                                    } else if (lower.includes("opioids")) {
-                                        buckets.opioids = { outcome, avg };
-                                    } else {
-                                        buckets.regular.push({ outcome, avg });
-                                    }
-                                }
-
-                                // Sort regular outcomes alphabetically
-                                buckets.regular.sort((a, b) => a.outcome.localeCompare(b.outcome));
-
-                                // Print the health outcomes in the appropriate order
-                                [...buckets.regular, buckets.opioids, buckets.ome, buckets.total].forEach(entry => {
-                                    if (entry) html += `${entry.outcome}: ${entry.avg.toFixed(2)}<br>`;
-                                });
-
-
-                            }
-
-                            html += `</div>`;
-                            document.getElementById("parkInfo").innerHTML = html;
-                        });
-                    }
-                });
-
-                parkGeo.addTo(parkLayer);
-            } catch (e) {
-                console.warn(`Park ${osm_id} failed:`, e);
-            }
-        }
-    }
-
-    loadCountyData(document.getElementById("countySelect").value);
-    document.getElementById("countySelect").addEventListener("change", function () {
-        loadCountyData(this.value);
-    });
-</script>
+<div id="parkInfo"><em>Click on an LSOA region to get information...</em></div>
+<div id="parkDetails"></div>
+<script src="index.js"></script>
 </body>
 </html>
