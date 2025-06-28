@@ -14,15 +14,15 @@ def load_data(city):
     activity_df = pd.read_csv(activity_scores_path)
     health_df = pd.read_csv(health_scores_path)
 
-    # Normalize health column names to lowercase
-    health_df.columns = [col.lower() if col.lower() in ['anxiety','asthma','depression','diabetes','hypertension','osm_id','name'] else col for col in health_df.columns]
+    # Normalize health_df column names
+    health_df.columns = [col.lower() if col.lower() in ['anxiety', 'asthma', 'depression', 'diabetes', 'hypertension', 'osm_id', 'name'] else col for col in health_df.columns]
 
     return lsoa_gdf, zones_gdf, activity_df, health_df
 
 def compute_weighted_scores(lsoa_gdf, zones_gdf, scores_df, score_type):
     score_columns = [col for col in scores_df.columns if col not in ['osm_id', 'name']]
 
-    # Ensure consistent osm_id types for merging
+    # Ensure consistent osm_id types
     zones_gdf['osm_id'] = zones_gdf['osm_id'].astype(str)
     scores_df['osm_id'] = scores_df['osm_id'].astype(str)
 
@@ -39,7 +39,7 @@ def compute_weighted_scores(lsoa_gdf, zones_gdf, scores_df, score_type):
 
         for _, park in merged_gdf.iterrows():
             intersection = lsoa_geom.intersection(park.geometry)
-            if not intersection.is_empty:
+            if not intersection.is_empty and intersection.area > 0:
                 intersect_area = intersection.area
                 weight = intersect_area / lsoa_area
                 for col in score_columns:
@@ -64,12 +64,32 @@ def main():
 
     lsoa_gdf, zones_gdf, activity_df, health_df = load_data(city)
 
+    # Filter LSOAs with non-zero prescription data
+    prescription_cols = [
+        'o_diabetes_quantity_per_capita',
+        'o_hypertension_quantity_per_capita',
+        'o_depression_quantity_per_capita',
+        'o_anxiety_quantity_per_capita',
+        'o_asthma_quantity_per_capita'
+    ]
+    prescription_cols = [col for col in prescription_cols if col in lsoa_gdf.columns]
+    if not prescription_cols:
+        print("No prescription columns found in LSOA GeoDataFrame. Exiting.")
+        return
+
+    lsoa_gdf["prescription_sum"] = lsoa_gdf[prescription_cols].sum(axis=1)
+    lsoa_gdf = lsoa_gdf[lsoa_gdf["prescription_sum"] > 0].drop(columns="prescription_sum")
+
+    print(f"Filtered to {len(lsoa_gdf)} LSOA regions with non-zero prescription data.")
+
     print("Computing activity category scores...")
     activity_scores = compute_weighted_scores(lsoa_gdf, zones_gdf, activity_df, "activity")
+    os.makedirs(f"./results/scores/lsoas/activities", exist_ok=True)
     activity_scores.to_csv(f"./results/scores/lsoas/activities/lsoa_scores_{city}.csv", index=False)
 
     print("Computing health scores...")
     health_scores = compute_weighted_scores(lsoa_gdf, zones_gdf, health_df, "health")
+    os.makedirs(f"./results/scores/lsoas/health", exist_ok=True)
     health_scores.to_csv(f"./results/scores/lsoas/health/lsoa_scores_{city}.csv", index=False)
 
     print("Done.")
