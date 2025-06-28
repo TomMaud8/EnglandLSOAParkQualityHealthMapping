@@ -1,23 +1,24 @@
-// app.js
-
 const map = L.map("map").setView([53.5, -1.5], 6);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "© OpenStreetMap contributors"
 }).addTo(map);
 
 const colorPalette = [
-    '#a50026', '#d73027', '#f46d43', '#fdae61',
-    '#cccccc', '#cccccc', '#a6d96a', '#66bd63',
-    '#1a9850', '#006837', '#004529'
+    '#a50026', '#d73027', '#f46d43', '#fdae61', '#fdbf6f',
+    '#cccccc', '#e0e0e0', '#b2df8a', '#66bd63', '#1a9850',
+    '#006837', '#004529'
 ];
+
 const colorScale = d3.scaleThreshold()
-    .domain([-5, -4, -3, -2, -1, 0, 1, 2, 3, 4])
+    .domain([-5, -4, -3, -2, -1, -0.001, 0, 1, 2, 3, 4, 5])
     .range(colorPalette);
+
 const getFillColor = score => colorScale(score);
 
 const lsoaLayer = L.geoJSON(null, {
     style: feature => {
-        const score = feature.properties?.health_avg;
+        const selectedCategory = document.getElementById("healthCategorySelect")?.value || "anxiety";
+        const score = parseFloat(feature.properties?.healthScores?.[selectedCategory]);
         return {
             color: "black",
             weight: 2,
@@ -26,6 +27,7 @@ const lsoaLayer = L.geoJSON(null, {
         };
     },
     onEachFeature: (feature, layer) => {
+        feature.layerRef = layer;
         layer.on("click", () => handleLsoaClick(feature));
     }
 }).addTo(map);
@@ -36,8 +38,23 @@ const influenceZoneLayer = L.geoJSON(null, {
 }).addTo(map);
 
 const parkHighlightLayer = L.geoJSON(null, {
-    style: { color: 'green', weight: 2, fillOpacity: 0.4 }
+    style: {
+        color: "black",
+        weight: 4,
+        fillColor: "green",
+        fillOpacity: 1
+    }
 }).addTo(map);
+
+document.getElementById("healthCategorySelect").addEventListener("change", () => {
+    const selectedCategory = document.getElementById("healthCategorySelect").value;
+    lsoaLayer.eachLayer(layer => {
+        const f = layer.feature;
+        const score = parseFloat(f.properties?.healthScores?.[selectedCategory]);
+        const fillColor = (typeof score === "number" && !isNaN(score)) ? getFillColor(score) : "#cccccc";
+        layer.setStyle({ fillColor });
+    });
+});
 
 const influenceZones = [];
 const parksByOsmId = {};
@@ -45,6 +62,7 @@ let intersecting = [];
 let lsoaPoly = null;
 let parkActivityScores = {};
 let parkHealthScores = {};
+let allLsoas = [];
 let currentCity = null;
 
 async function populateCityList() {
@@ -62,7 +80,15 @@ async function populateCityList() {
 
 async function loadCityData(city) {
     currentCity = city;
+
+    // Reset UI state
+    lsoaPoly = null;
+    intersecting = [];
+    document.getElementById("parkInfo").innerHTML = "<em>Click on an LSOA region to get information...</em>";
     document.getElementById("parkDetails").style.display = "none";
+    document.getElementById("parkDetails").innerHTML = "";
+    document.getElementById("toggleParkInfo").textContent = "Show Park Info";
+    document.getElementById("toggleParkInfo").disabled = true;
 
     const [lsoaGeo, actScores, hlthScores, zones, parkActs, parkHlths] = await Promise.all([
         fetch(`../osmium_extractor/lsoas_geojson/${city}_lsoas_with_prescriptions.geojson`).then(r => r.json()),
@@ -93,6 +119,8 @@ async function loadCityData(city) {
         return f;
     }).filter(Boolean);
 
+    allLsoas = transformedFeatures;
+
     lsoaLayer.clearLayers();
     influenceZoneLayer.clearLayers();
     parkHighlightLayer.clearLayers();
@@ -112,12 +140,79 @@ async function loadCityData(city) {
     map.invalidateSize();
 }
 
-function handleLsoaClick(feature) {
-    lsoaPoly = feature;
-    document.getElementById("parkDetails").style.display = "none";
+function updateParkDetails() {
+    const container = document.getElementById("parkDetails");
+    let parkHtml = "";
 
-    const html = [`<div class="infoBlock"><h3>LSOA: ${feature.properties.lsoa}</h3>`];
-    html.push(`<div><strong>Area:</strong> ${(turf.area(feature) / 1e6).toFixed(2)} km²</div></div>`);
+    intersecting.forEach(z => {
+        const actScores = parkActivityScores[z.properties.osm_id] || {};
+        const name = actScores.name || z.properties.osm_id;
+        const hlthScores = parkHealthScores[z.properties.osm_id] || {};
+        const intersection = turf.intersect(z, lsoaPoly);
+        const area = intersection ? (turf.area(intersection) / 1e6).toFixed(3) : "0.000";
+        const influencedLsoas = allLsoas.filter(lsoa => turf.booleanIntersects(lsoa, z));
+
+        parkHtml += `<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px;">`;
+        parkHtml += `<div class="infoBlock"><h3>${name}</h3>LSOA Overlap Area: ${area} km²</div>`;
+
+        parkHtml += `<div class="infoBlock"><strong>Activity Scores</strong><br>`;
+        Object.entries(actScores).forEach(([k, v]) => {
+            if (k !== 'osm_id' && k !== 'name') {
+                const val = parseFloat(v);
+                const pct = ((val + 5) / 10 * 100).toFixed(1);
+                parkHtml += `${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
+            }
+        });
+        parkHtml += `</div>`;
+
+        parkHtml += `<div class="infoBlock"><strong>Health Scores</strong><br>`;
+        ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
+            const val = parseFloat(hlthScores[k] ?? 0);
+            const pct = ((val + 5) / 10 * 100).toFixed(1);
+            parkHtml += `${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
+        });
+        parkHtml += `</div>`;
+
+        parkHtml += `<div class="infoBlock"><strong>Influenced LSOAs</strong><br>`;
+        parkHtml += `Count: ${influencedLsoas.length}<br></div></div>`;
+    });
+
+    container.innerHTML = parkHtml;
+
+    if (container.style.display !== "none") {
+        container.scrollIntoView({ behavior: "smooth" });
+    }
+}
+
+function handleLsoaClick(feature) {
+    console.log("Clicked LSOA feature:", feature);
+
+    lsoaPoly = feature;
+    document.getElementById("toggleParkInfo").disabled = false;
+
+    const parkContainer = document.getElementById("parkDetails");
+    const parkInfoWasVisible = parkContainer.style.display !== "none";
+    parkContainer.innerHTML = "";
+
+    lsoaLayer.eachLayer(layer => {
+        layer.setStyle({ fillOpacity: 0.5, weight: 2 });
+    });
+
+    if (feature.layerRef) {
+        feature.layerRef.setStyle({
+            fillOpacity: 0.9,
+            weight: 4
+        });
+    }
+
+    const name = feature.properties["LSOA21NM"] || "Unnamed Region";
+    const code = feature.properties.lsoa;
+
+    const html = [
+        `<div class="infoBlock"><h3>${name}</h3>`,
+        `<div><strong>LSOA Code:</strong> ${code}</div>`,
+        `<div><strong>Area:</strong> ${(turf.area(feature) / 1e6).toFixed(2)} km²</div></div>`
+    ];
 
     html.push(`<div class="infoBlock"><strong>Activity Scores</strong><br>`);
     Object.entries(feature.properties.activityScores).forEach(([k, v]) => {
@@ -139,11 +234,11 @@ function handleLsoaClick(feature) {
 
     html.push(`<div class="infoBlock"><strong>Prescription Burden (per capita)</strong><br>`);
     const burdenMap = {
-        anxiety: 'o_anxiety_quantity_per_capita',
-        asthma: 'o_asthma_quantity_per_capita',
-        depression: 'o_depression_quantity_per_capita',
-        diabetes: 'o_diabetes_quantity_per_capita',
-        hypertension: 'o_hypertension_quantity_per_capita'
+        Anxiety: 'o_anxiety_quantity_per_capita',
+        Asthma: 'o_asthma_quantity_per_capita',
+        Depression: 'o_depression_quantity_per_capita',
+        Diabetes: 'o_diabetes_quantity_per_capita',
+        Hypertension: 'o_hypertension_quantity_per_capita'
     };
     Object.entries(burdenMap).forEach(([label, propKey]) => {
         const val = parseFloat(feature.properties[propKey] ?? 0);
@@ -151,11 +246,15 @@ function handleLsoaClick(feature) {
     });
     html.push(`</div>`);
 
-    document.getElementById("parkInfo").innerHTML = html.join("");
+    const lsoaInfoContainer = document.getElementById("parkInfo");
+    lsoaInfoContainer.innerHTML = html.join("");
+    lsoaInfoContainer.scrollIntoView({ behavior: "smooth" });
 
     influenceZoneLayer.clearLayers();
     parkHighlightLayer.clearLayers();
     intersecting = influenceZones.filter(z => turf.booleanIntersects(z, feature));
+    console.log("Intersecting park features:", intersecting);
+
     intersecting.forEach(z => {
         influenceZoneLayer.addData(z);
         fetch(`../osmium_extractor/parks_geojson/${currentCity}/${z.properties.osm_id}.geojson`)
@@ -163,47 +262,30 @@ function handleLsoaClick(feature) {
             .then(data => {
                 const polys = data.features.filter(f => f.geometry.type.includes("Polygon"));
                 polys.forEach(p => parkHighlightLayer.addData(p));
+
+                const firstFeatureName = data.features.find(f => f.properties?.name)?.properties.name;
+                if (firstFeatureName) {
+                    z.properties.name = firstFeatureName;
+                }
+
+                if (parkInfoWasVisible) {
+                    updateParkDetails();
+                    parkContainer.style.display = "block";
+                    document.getElementById("toggleParkInfo").textContent = "Hide Park Info";
+                }
             });
     });
 }
 
 document.getElementById("toggleParkInfo").addEventListener("click", () => {
+    if (!lsoaPoly) {
+        alert("Please select an LSOA region first.");
+        return;
+    }
+
     const container = document.getElementById("parkDetails");
     if (container.style.display === "none") {
-        let parkHtml = "";
-        intersecting.forEach(z => {
-            const name = z.properties.name || z.properties.osm_id;
-            const actScores = parkActivityScores[z.properties.osm_id] || {};
-            const hlthScores = parkHealthScores[z.properties.osm_id] || {};
-            const intersection = turf.intersect(z, lsoaPoly);
-            const area = intersection ? (turf.area(intersection) / 1e6).toFixed(3) : "0.000";
-
-            parkHtml += `<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px;">`;
-
-            parkHtml += `<div class="infoBlock"><h3>${name}</h3>`;
-            parkHtml += `Overlap Area: ${area} km²</div>`;
-
-            parkHtml += `<div class="infoBlock"><strong>Activity Scores</strong><br>`;
-            Object.entries(actScores).forEach(([k, v]) => {
-                if (k !== 'osm_id' && k !== 'name') {
-                    const val = parseFloat(v);
-                    const pct = ((val + 5) / 10 * 100).toFixed(1);
-                    parkHtml += `${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
-                }
-            });
-            parkHtml += `</div>`;
-
-            parkHtml += `<div class="infoBlock"><strong>Health Scores</strong><br>`;
-            ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
-                const val = parseFloat(hlthScores[k] ?? 0);
-                const pct = ((val + 5) / 10 * 100).toFixed(1);
-                parkHtml += `${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
-            });
-            parkHtml += `</div>`;
-
-            parkHtml += `</div>`;
-        });
-        container.innerHTML = parkHtml;
+        updateParkDetails();
         container.style.display = "block";
         container.scrollIntoView({ behavior: "smooth" });
         document.getElementById("toggleParkInfo").textContent = "Hide Park Info";

@@ -105,10 +105,19 @@
     </style>
 </head>
 <body>
-<h1>City LSOA Health Mapping</h1>
+<h1>England LSOA-to-Park Health Mapping</h1>
 <div id="controls">
-    <label><strong>Select a city:</strong>
+    <label><strong>Select City:</strong>
         <select id="citySelect"></select>
+    </label>
+    <label style="margin-left: 20px;"><strong>Select Health Score Category:</strong>
+        <select id="healthCategorySelect">
+            <option value="anxiety">Anxiety</option>
+            <option value="asthma">Asthma</option>
+            <option value="depression">Depression</option>
+            <option value="diabetes">Diabetes</option>
+            <option value="hypertension">Hypertension</option>
+        </select>
     </label>
     <button id="toggleParkInfo">Show Park Info</button>
 </div>
@@ -118,7 +127,8 @@
         <div><span class="legend-box" style="background: #d73027"></span> -4</div>
         <div><span class="legend-box" style="background: #f46d43"></span> -3</div>
         <div><span class="legend-box" style="background: #fdae61"></span> -2</div>
-        <div><span class="legend-box" style="background: #cccccc"></span> -1 / 0</div>
+        <div><span class="legend-box" style="background: #cccccc"></span> -1</div>
+        <div><span class="legend-box" style="background: #e0e0e0"></span> 0</div>
         <div><span class="legend-box" style="background: #a6d96a"></span> +1</div>
         <div><span class="legend-box" style="background: #66bd63"></span> +2</div>
         <div><span class="legend-box" style="background: #1a9850"></span> +3</div>
