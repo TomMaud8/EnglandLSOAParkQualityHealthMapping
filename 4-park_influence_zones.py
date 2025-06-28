@@ -81,7 +81,18 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
                 continue
 
             park_geom_proj = gpd.GeoSeries([park_geom], crs="EPSG:4326").to_crs(G_proj.graph["crs"]).iloc[0]
-            boundary_coords = park_geom_proj.boundary.coords if hasattr(park_geom_proj.boundary, 'coords') else []
+
+            # Safely extract boundary coordinates from single or multi-part geometries
+            boundary = park_geom_proj.boundary
+            if boundary.geom_type == 'LineString':
+                boundary_coords = list(boundary.coords)
+            elif boundary.geom_type == 'MultiLineString':
+                boundary_coords = []
+                for line in boundary.geoms:
+                    boundary_coords.extend(line.coords)
+            else:
+                boundary_coords = []
+
             if not boundary_coords:
                 continue
 
