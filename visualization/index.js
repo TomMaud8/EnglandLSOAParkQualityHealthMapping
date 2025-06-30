@@ -1,3 +1,12 @@
+
+// Highlight the current page in the nav bar
+const path = window.location.pathname;
+if (path.includes("summary")) {
+    document.getElementById("summaryLink").classList.add("active");
+} else {
+    document.getElementById("mapLink").classList.add("active");
+}
+
 const map = L.map("map").setView([53.5, -1.5], 6);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "© OpenStreetMap contributors"

@@ -23,7 +23,7 @@
         }
 
         #controls {
-            padding: 10px;
+            padding: 0 0 0 10px;
             background: #f0f0f0;
         }
 
@@ -102,15 +102,58 @@
             cursor: pointer;
             font-weight: bold;
         }
+
+        #header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px 10px 10px;
+            background: #f9f9f9;
+            flex-wrap: wrap;
+        }
+
+        #header h1 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        #navBar {
+            display: flex;
+            gap: 20px;
+            font-size: 15px;
+            background: none;
+            padding: 0;
+            min-width: auto;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: #333;
+            font-weight: bold;
+            padding: 4px 8px;
+        }
+
+        .nav-link.active {
+            color: #ffffff;
+            background-color: #0077cc;
+            border-radius: 4px;
+        }
+
     </style>
 </head>
 <body>
-<h1>England City LSOA-to-Park Health Mapping</h1>
+<div id="header">
+    <h1>England City LSOA-to-Park Health Mapping</h1>
+    <nav id="navBar">
+        <a href="index.html" class="nav-link" id="mapLink">Map</a>
+        <a href="summary.html" class="nav-link" id="summaryLink">Summary</a>
+    </nav>
+</div>
 <div id="controls">
-    <label><strong>Select City:</strong>
+    <label><strong>City:</strong>
         <select id="citySelect"></select>
     </label>
-    <label style="margin-left: 20px;"><strong>Select Health Score Category:</strong>
+    <label style="margin-left: 20px;"><strong>Health Score Category:</strong>
         <select id="healthCategorySelect">
             <option value="anxiety">Anxiety</option>
             <option value="asthma">Asthma</option>
@@ -129,11 +172,11 @@
         <div><span class="legend-box" style="background: #fdae61"></span> -2</div>
         <div><span class="legend-box" style="background: #cccccc"></span> -1</div>
         <div><span class="legend-box" style="background: #e0e0e0"></span> 0</div>
-        <div><span class="legend-box" style="background: #a6d96a"></span> +1</div>
-        <div><span class="legend-box" style="background: #66bd63"></span> +2</div>
-        <div><span class="legend-box" style="background: #1a9850"></span> +3</div>
-        <div><span class="legend-box" style="background: #006837"></span> +4</div>
-        <div><span class="legend-box" style="background: #004529"></span> +5</div>
+        <div><span class="legend-box" style="background: #a6d96a"></span> 1</div>
+        <div><span class="legend-box" style="background: #66bd63"></span> 2</div>
+        <div><span class="legend-box" style="background: #1a9850"></span> 3</div>
+        <div><span class="legend-box" style="background: #006837"></span> 4</div>
+        <div><span class="legend-box" style="background: #004529"></span> 5</div>
     </div>
 </div>
 <div id="parkInfo"><em>Click on an LSOA region to get information...</em></div>
