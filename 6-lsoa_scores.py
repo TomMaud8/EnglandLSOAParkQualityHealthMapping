@@ -32,6 +32,7 @@ def compute_weighted_scores(lsoa_gdf, zones_gdf, scores_df, score_type):
 
     for _, lsoa in lsoa_gdf.iterrows():
         lsoa_code = str(lsoa.get("geography code", "unknown"))
+        lsoa_name = lsoa.get("lsoa_name", None) or lsoa.get("LSOA21NM", "")  # Try fallback names
         lsoa_geom = lsoa.geometry
         lsoa_area = lsoa_geom.area
 
@@ -46,12 +47,16 @@ def compute_weighted_scores(lsoa_gdf, zones_gdf, scores_df, score_type):
                     scores_accum[col] += park[col] * weight
 
         if any(value != 0.0 for value in scores_accum.values()):
-            scores_accum = {"lsoa_code": lsoa_code, **scores_accum}
+            scores_accum = {
+                "lsoa_code": lsoa_code,
+                "lsoa_name": lsoa_name,
+                **scores_accum
+            }
             results.append(scores_accum)
 
     df = pd.DataFrame(results)
     if not df.empty:
-        cols = ["lsoa_code"] + [col for col in df.columns if col != "lsoa_code"]
+        cols = ["lsoa_code", "lsoa_name"] + [col for col in df.columns if col not in ["lsoa_code", "lsoa_name"]]
         df = df[cols]
 
     return df
