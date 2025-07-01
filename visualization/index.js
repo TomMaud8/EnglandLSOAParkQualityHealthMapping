@@ -1,4 +1,3 @@
-
 // Highlight the current page in the nav bar
 const path = window.location.pathname;
 if (path.includes("summary")) {
@@ -7,22 +6,36 @@ if (path.includes("summary")) {
     document.getElementById("mapLink").classList.add("active");
 }
 
+const lsoaPrescriptionRanges = {
+    anxiety: [Infinity, -Infinity],
+    asthma: [Infinity, -Infinity],
+    depression: [Infinity, -Infinity],
+    diabetes: [Infinity, -Infinity],
+    hypertension: [Infinity, -Infinity]
+};
+
+const parkPrescriptionRanges = {
+    anxiety: [Infinity, -Infinity],
+    asthma: [Infinity, -Infinity],
+    depression: [Infinity, -Infinity],
+    diabetes: [Infinity, -Infinity],
+    hypertension: [Infinity, -Infinity]
+};
+
+function capitalize(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
 const map = L.map("map").setView([53.5, -1.5], 6);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "© OpenStreetMap contributors"
 }).addTo(map);
 
-const colorPalette = [
-    '#a50026', '#d73027', '#f46d43', '#fdae61', '#fdbf6f',
-    '#cccccc', '#e0e0e0', '#b2df8a', '#66bd63', '#1a9850',
-    '#006837', '#004529'
-];
-
-const colorScale = d3.scaleThreshold()
-    .domain([-5, -4, -3, -2, -1, -0.001, 0, 1, 2, 3, 4, 5])
-    .range(colorPalette);
-
-const getFillColor = score => colorScale(score);
+function getZoneColor(value, thresholds) {
+    if (value <= thresholds[0]) return "green";
+    else if (value <= thresholds[1]) return "orange";
+    else return "red";
+}
 
 const lsoaLayer = L.geoJSON(null, {
     style: feature => {
@@ -41,8 +54,20 @@ const lsoaLayer = L.geoJSON(null, {
     }
 }).addTo(map);
 
-const influenceZoneLayer = L.geoJSON(null, {
-    style: { color: 'blue', weight: 2, fillOpacity: 0.1 },
+let influenceZoneLayer = L.geoJSON(null, {
+    style: feature => {
+        const selectedCategory = document.getElementById("healthCategorySelect")?.value;
+        const propKey = `o_${selectedCategory}_quantity_per_capita`;
+        const val = parseFloat(feature.properties?.[propKey]);
+        return {
+            color: !isNaN(val) ? getZoneColor(val, influenceZoneColorThresholds) : "gray",
+            weight: 2,
+            fillOpacity: 0.3
+        };
+    },
+    onEachFeature: (feature, layer) => {
+        feature.zoneLayer = layer;
+    },
     interactive: false
 }).addTo(map);
 
@@ -63,7 +88,20 @@ document.getElementById("healthCategorySelect").addEventListener("change", () =>
         const fillColor = (typeof score === "number" && !isNaN(score)) ? getFillColor(score) : "#cccccc";
         layer.setStyle({ fillColor });
     });
+    updateInfluenceZoneColors();
 });
+
+const colorPalette = [
+    '#a50026', '#d73027', '#f46d43', '#fdae61', '#fdbf6f',
+    '#cccccc', '#e0e0e0', '#b2df8a', '#66bd63', '#1a9850',
+    '#006837', '#004529'
+];
+
+const colorScale = d3.scaleThreshold()
+    .domain([-5, -4, -3, -2, -1, -0.001, 0, 1, 2, 3, 4, 5])
+    .range(colorPalette);
+
+const getFillColor = score => colorScale(score);
 
 const influenceZones = [];
 const parksByOsmId = {};
@@ -73,6 +111,29 @@ let parkActivityScores = {};
 let parkHealthScores = {};
 let allLsoas = [];
 let currentCity = null;
+let influenceZoneColorThresholds = [0, 0];
+
+function updateInfluenceZoneColors() {
+    const selectedCategory = document.getElementById("healthCategorySelect").value || "anxiety";
+    const propKey = `o_${selectedCategory}_quantity_per_capita`;
+
+    const values = influenceZones.map(f => parseFloat(f.properties?.[propKey] ?? NaN)).filter(v => !isNaN(v));
+    if (values.length === 0) return;
+
+    const sorted = [...values].sort((a, b) => a - b);
+    const q1 = sorted[Math.floor(sorted.length / 3)];
+    const q2 = sorted[Math.floor((2 * sorted.length) / 3)];
+    influenceZoneColorThresholds = [q1, q2];
+
+    influenceZoneLayer.setStyle(feature => {
+        const val = parseFloat(feature.properties?.[propKey]);
+        return {
+            color: !isNaN(val) ? getZoneColor(val, influenceZoneColorThresholds) : "gray",
+            weight: 2,
+            fillOpacity: 0.3
+        };
+    });
+}
 
 async function populateCityList() {
     const select = document.getElementById("citySelect");
@@ -141,16 +202,42 @@ async function loadCityData(city) {
         parksByOsmId[f.properties.osm_id] = f.properties;
     });
 
+    updateInfluenceZoneColors()
+
     if (transformedFeatures.length > 0) {
         const bounds = L.geoJSON(transformedFeatures).getBounds();
         map.fitBounds(bounds);
     }
+
+    // LSOA prescription value ranges
+    lsoaGeo.features.forEach(f => {
+        ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
+            const val = parseFloat(f.properties[`o_${k}_quantity_per_capita`] ?? NaN);
+            if (!isNaN(val)) {
+                lsoaPrescriptionRanges[k][0] = Math.min(lsoaPrescriptionRanges[k][0], val);
+                lsoaPrescriptionRanges[k][1] = Math.max(lsoaPrescriptionRanges[k][1], val);
+            }
+        });
+    });
+
+    // Park (influence zone) prescription value ranges
+    zones.features.forEach(f => {
+        ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
+            const val = parseFloat(f.properties[`o_${k}_quantity_per_capita`] ?? NaN);
+            if (!isNaN(val)) {
+                parkPrescriptionRanges[k][0] = Math.min(parkPrescriptionRanges[k][0], val);
+                parkPrescriptionRanges[k][1] = Math.max(parkPrescriptionRanges[k][1], val);
+            }
+        });
+    });
 
     map.invalidateSize();
 }
 
 function updateParkDetails() {
     const container = document.getElementById("parkDetails");
+    const selectedCategory = document.getElementById("healthCategorySelect")?.value || "anxiety";
+
     let parkHtml = "";
 
     intersecting.forEach(z => {
@@ -159,7 +246,6 @@ function updateParkDetails() {
         const hlthScores = parkHealthScores[z.properties.osm_id] || {};
         const intersection = turf.intersect(z, lsoaPoly);
         const area = intersection ? (turf.area(intersection) / 1e6).toFixed(3) : "0.000";
-        const influencedLsoas = allLsoas.filter(lsoa => turf.booleanIntersects(lsoa, z));
 
         parkHtml += `<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px;">`;
         parkHtml += `<div class="infoBlock"><h3>${name}</h3>LSOA Overlap Area: ${area} km²</div>`;
@@ -169,7 +255,7 @@ function updateParkDetails() {
             if (k !== 'osm_id' && k !== 'name') {
                 const val = parseFloat(v);
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                parkHtml += `${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
+                parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
             }
         });
         parkHtml += `</div>`;
@@ -178,12 +264,21 @@ function updateParkDetails() {
         ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
             const val = parseFloat(hlthScores[k] ?? 0);
             const pct = ((val + 5) / 10 * 100).toFixed(1);
-            parkHtml += `${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
+            parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
         });
         parkHtml += `</div>`;
 
-        parkHtml += `<div class="infoBlock"><strong>Influenced LSOAs</strong><br>`;
-        parkHtml += `Count: ${influencedLsoas.length}<br></div></div>`;
+        parkHtml += `<div class="infoBlock"><strong>Influence Zone Prescription Burden (Per Capita)</strong><br>`;
+        ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
+            const key = `o_${k}_quantity_per_capita`;
+            const val = parseFloat(z.properties?.[key] ?? 0);
+            const [minVal, maxVal] = parkPrescriptionRanges[k];
+            const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
+            parkHtml += `${k.charAt(0).toUpperCase() + k.slice(1)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`;
+        });
+        parkHtml += `</div>`;
+
+        parkHtml += `</div>`;
     });
 
     container.innerHTML = parkHtml;
@@ -214,7 +309,7 @@ function handleLsoaClick(feature) {
         });
     }
 
-    const name = feature.properties["LSOA21NM"] || "Unnamed Region";
+    const name = feature.properties["lsoa_name"] || feature.properties["LSOA21NM"] || "Unnamed Region";
     const code = feature.properties.lsoa;
 
     const html = [
@@ -225,10 +320,12 @@ function handleLsoaClick(feature) {
 
     html.push(`<div class="infoBlock"><strong>Activity Scores</strong><br>`);
     Object.entries(feature.properties.activityScores).forEach(([k, v]) => {
-        if (k !== 'lsoa_code') {
+        if (k !== 'lsoa_code' && k !== 'lsoa_name' && !k.startsWith("Unnamed")) {
             const val = parseFloat(v);
-            const pct = ((val + 5) / 10 * 100).toFixed(1);
-            html.push(`${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`);
+            if (!isNaN(val)) {
+                const pct = ((val + 5) / 10 * 100).toFixed(1);
+                html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`);
+            }
         }
     });
     html.push(`</div>`);
@@ -237,21 +334,17 @@ function handleLsoaClick(feature) {
     ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
         const val = parseFloat(feature.properties.healthScores?.[k] ?? 0);
         const pct = ((val + 5) / 10 * 100).toFixed(1);
-        html.push(`${k}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`);
+        html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`);
     });
     html.push(`</div>`);
 
-    html.push(`<div class="infoBlock"><strong>Prescription Burden (per capita)</strong><br>`);
-    const burdenMap = {
-        Anxiety: 'o_anxiety_quantity_per_capita',
-        Asthma: 'o_asthma_quantity_per_capita',
-        Depression: 'o_depression_quantity_per_capita',
-        Diabetes: 'o_diabetes_quantity_per_capita',
-        Hypertension: 'o_hypertension_quantity_per_capita'
-    };
-    Object.entries(burdenMap).forEach(([label, propKey]) => {
-        const val = parseFloat(feature.properties[propKey] ?? 0);
-        html.push(`${label}: ${val.toFixed(2)} prescriptions<br>`);
+    html.push(`<div class="infoBlock"><strong>Prescription Burden (Per Capita)</strong><br>`);
+    ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
+        const key = `o_${k}_quantity_per_capita`;
+        const val = parseFloat(feature.properties[key] ?? 0);
+        const [minVal, maxVal] = lsoaPrescriptionRanges[k];
+        const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
+        html.push(`${k.charAt(0).toUpperCase() + k.slice(1)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%;"></div></div>`);
     });
     html.push(`</div>`);
 
