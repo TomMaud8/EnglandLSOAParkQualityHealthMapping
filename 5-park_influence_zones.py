@@ -1,34 +1,36 @@
+# Python script to compute the park influence zones and get the area-weighted prescription totals within each zone
+
 import os
-import math
 import argparse
 import osmnx as ox
 import geopandas as gpd
 import networkx as nx
 import numpy as np
-from shapely.geometry import Polygon
-from shapely.ops import unary_union
 from tqdm import tqdm
 import warnings
-import pickle
 
 warnings.filterwarnings("ignore")
 
+# Main function
 def compute_influence_zones(city, output_dir="./results/zones", park_base_dir="./osmium_extractor/parks_geojson", cache_dir="./cache/networks"):
+
     print(f"Processing city: {city}")
+
+    # Output directory
     output_path = os.path.join(output_dir, f"influence_zones_{city}.geojson")
     os.makedirs(cache_dir, exist_ok=True)
 
-    # Load LSOA prescription data
+    # Get lsoa prescription data from the lsoa geojson files created in the previous script
     lsoa_path = f"osmium_extractor/lsoas_geojson/{city.lower()}_lsoas_with_prescriptions.geojson"
     if not os.path.exists(lsoa_path):
         raise FileNotFoundError(f"LSOA prescription file not found at: {lsoa_path}")
     lsoa_gdf = gpd.read_file(lsoa_path)
+    # Extract prescription columns
     prescription_cols = [col for col in lsoa_gdf.columns if col.startswith("o_")]
-
-    # Reproject LSOAs to projected CRS for accurate area calculations
+    # Reproject lsoas to projected CRS for more accurate area calculations
     lsoa_gdf = lsoa_gdf.to_crs(epsg=27700)
 
-    # Step 1: Load or cache street network
+    # Load or cache the walkable city street network
     cache_path = os.path.join(cache_dir, f"{city}_network.graphml")
     if os.path.exists(cache_path):
         print("Loading cached street network...")
@@ -38,89 +40,111 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
         G = ox.graph_from_place(f"{city}, England", network_type='walk')
         ox.save_graphml(G, cache_path)
 
+    # Project the graph to a planar CRS to get more accurate distances and travel times
     G_proj = ox.project_graph(G)
 
-    # Step 2: Add travel time to edges
+    # Compute the travel time for each edge
+    # Using the average human walking speef of 4.5 km/h
     walking_speed_mps = 4.5 * 1000 / 3600
     for u, v, k, data in G_proj.edges(keys=True, data=True):
         length = data.get('length', 1)
         data['travel_time'] = length / walking_speed_mps
 
-    # Step 3: Download land use polygons
+    # Download land use polygons
     print("Downloading land use polygons...")
     tags = {'landuse': True}
     landuse_gdf = ox.features_from_place(f"{city}, England", tags=tags)
+    # Filter for residential and mixed-use areas - to get most likely areas where people live
     allowed_landuses = ['residential', 'mixed']
     landuse_gdf = landuse_gdf[landuse_gdf['landuse'].isin(allowed_landuses)]
     landuse_gdf = landuse_gdf.to_crs(G_proj.graph["crs"])
 
-    # Step 4: Load parks and city boundary
+    # Load parks and city boundary
     park_dir = os.path.join(park_base_dir, city)
     park_files = [f for f in os.listdir(park_dir) if f.endswith(".geojson") and f.replace(".geojson", "").isdigit()]
     influence_zones = []
     city_boundary = gpd.read_file(f"./osmium_extractor/cities_geojson/{city}.geojson")
+    # Merge city into ony polygon
     city_union = city_boundary.geometry.unary_union
 
+    # Check that the park geometries are not empty and actually fall within the city by their centroid
     filtered_park_files = []
-    for fname in park_files:
-        park_path = os.path.join(park_dir, fname)
+    for park in park_files:
+        park_path = os.path.join(park_dir, park)
         try:
             park_gdf = gpd.read_file(park_path)
             park_geom = park_gdf.geometry.unary_union
             if park_geom.is_empty or not park_geom.is_valid:
                 continue
             if city_union.contains(park_geom.centroid):
-                filtered_park_files.append(fname)
+                filtered_park_files.append(park)
         except Exception as e:
-            print(f"Error checking park {fname}: {e}")
+            print(f"Error checking park {park}: {e}")
             continue
 
-    print("Generating park influence zones")
+    # Generate influnece zones per park
+    print("Generating park influence zones...")
 
-    for fname in tqdm(filtered_park_files):
-        osm_id = fname.replace(".geojson", "")
-        park_path = os.path.join(park_dir, fname)
+    # For each filtered park
+    for park in tqdm(filtered_park_files):
+        # Load park geometry
+        osm_id = park.replace(".geojson", "")
+        park_path = os.path.join(park_dir, park)
         try:
             park_gdf = gpd.read_file(park_path)
             park_geom = park_gdf.geometry.unary_union
             if park_geom.is_empty or not park_geom.is_valid:
                 continue
-
+            # Project the park geometry to match the road network
             park_geom_proj = gpd.GeoSeries([park_geom], crs="EPSG:4326").to_crs(G_proj.graph["crs"]).iloc[0]
-
             boundary = park_geom_proj.boundary
+            # For LineString extract the boundary coordinates directly
             if boundary.geom_type == 'LineString':
                 boundary_coords = list(boundary.coords)
+            # For MultiLineString extract all parts of the boundary and merge them
             elif boundary.geom_type == 'MultiLineString':
                 boundary_coords = []
                 for line in boundary.geoms:
                     boundary_coords.extend(line.coords)
+            # Otherwise don't get any coordinates in which case the parks with no usable boundary
             else:
                 boundary_coords = []
 
             if not boundary_coords:
                 continue
 
+            # Get the park boundary points and find the nearest graph nodes to them
             boundary_nodes = ox.distance.nearest_nodes(G_proj, X=[pt[0] for pt in boundary_coords], Y=[pt[1] for pt in boundary_coords])
+            # Find all nodes that are reachable within a 15-minute walk from the park boundary nodes
+            # Define a 15-minute travel time (900 seconds)
             travel_time_limit = 900
             reachable_nodes = set()
             for node in boundary_nodes:
+                # Using Dijkstra's algorithm to find the shortest paths
                 lengths = nx.single_source_dijkstra_path_length(G_proj, node, cutoff=travel_time_limit, weight='travel_time')
                 reachable_nodes.update(lengths.keys())
 
+            # If no nodes are reachable then skip
             if not reachable_nodes:
-                print(f"No reachable area for park {osm_id}, buffering park directly.")
-                zone_geom = park_geom_proj.buffer(300)
+                print(f"No reachable area for park {osm_id}, skipping.")
+                continue
             else:
+                # Otherwise filter the generated subgraph using space syntax metrics
                 subgraph = G_proj.subgraph(reachable_nodes)
+                # Closeness centrality (integration)
                 closeness = nx.closeness_centrality(subgraph, distance='travel_time')
+                # Betweenness centrality (choice/control)
                 betweenness = nx.betweenness_centrality(subgraph, weight='travel_time', normalized=True)
+                # Degree (connectivity)
                 degree_dict = dict(subgraph.degree())
 
+                # Metric threshold definition
+                # Calculate teh 50th percentile threshold for each metrics (median)
                 closeness_thresh = np.percentile(list(closeness.values()), 50)
                 betweenness_thresh = np.percentile(list(betweenness.values()), 50)
                 degree_thresh = np.percentile(list(degree_dict.values()), 50)
 
+                # Get all nodes that fall within the specified land use polygons (residential or mixed)
                 node_xy = [(G_proj.nodes[n]['x'], G_proj.nodes[n]['y']) for n in subgraph.nodes]
                 node_gdf = gpd.GeoDataFrame(index=subgraph.nodes, geometry=gpd.points_from_xy(*zip(*node_xy)), crs=G_proj.graph["crs"])
                 in_landuse_nodes = set()
@@ -130,6 +154,7 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
                     matches = node_gdf[node_gdf.geometry.intersects(land_geom)]
                     in_landuse_nodes.update(matches.index)
 
+                # Only keep the nodes in the subgraph if they meet 2/3 thresholds or are in one of the specified land use polygons
                 filtered_nodes = []
                 for n in subgraph.nodes:
                     score = sum([
@@ -144,23 +169,28 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
                     print(f"No suitable nodes for park {osm_id}, skipping.")
                     continue
 
+                # Create a convex hull over the selected nodes and marge them with the park shape
                 nodes_gdf = ox.graph_to_gdfs(G_proj.subgraph(filtered_nodes), nodes=True, edges=False)
                 zone_geom = nodes_gdf.unary_union.convex_hull.union(park_geom_proj)
 
-            # Reproject zone to British National Grid for area calculation
+            # Reproject the zone to the british national grid for area calculation
             zone_geom_proj = gpd.GeoSeries([zone_geom], crs=G_proj.graph["crs"]).to_crs(epsg=27700).iloc[0]
 
-            # Area-weighted prescription count from intersecting LSOAs
+            # ZONE PRESCRIPTION CALCULATION
+
+            # Get the intersecting lsoas with the influence zone
             intersecting = lsoa_gdf[lsoa_gdf.geometry.intersects(zone_geom_proj)].copy()
             if intersecting.empty:
                 print(f"No intersecting LSOAs for park {osm_id}")
                 continue
 
+            # Compute the weight of the intersection - how much intersecting area there is
             intersecting["intersection"] = intersecting.geometry.intersection(zone_geom_proj)
             intersecting["intersection_area"] = intersecting["intersection"].area
             intersecting["lsoa_area"] = intersecting.geometry.area
             intersecting["weight"] = intersecting["intersection_area"] / intersecting["lsoa_area"]
 
+            # Compute the weighted totals (sums) of the prescription outcomes
             prescription_totals = {}
             for col in prescription_cols:
                 prescription_totals[col] = (intersecting[col] * intersecting["weight"]).sum()
@@ -169,6 +199,7 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
                 "osm_id": osm_id,
                 **prescription_totals
             }
+            # Output the park zone along with the prescription counts
             zone_geom_final = gpd.GeoSeries([zone_geom_proj], crs=27700).to_crs(epsg=4326).iloc[0]
             zone = gpd.GeoDataFrame([zone_data], geometry=[zone_geom_final], crs="EPSG:4326")
             influence_zones.append(zone.iloc[0])
@@ -177,6 +208,7 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
             print(f"Error generating zone for park {osm_id}: {e}")
             continue
 
+    # Output all the park influence zones and prescription counts into one geodataframe
     if influence_zones:
         result_gdf = gpd.GeoDataFrame(influence_zones)
         os.makedirs(output_dir, exist_ok=True)

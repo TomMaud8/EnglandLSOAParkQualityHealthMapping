@@ -3,21 +3,22 @@ suppressPackageStartupMessages(library(plyr))
 suppressPackageStartupMessages(library(dplyr))
 suppressPackageStartupMessages(library(modelr))
 
-# Command-line argument parsing
+# Argument parsing - get city
 command_args <- commandArgs(trailingOnly = TRUE)
 if (length(command_args) < 2 || command_args[1] != "--city_name") {
   stop("Usage: Rscript script.R --city_name CITY")
 }
 city_name <- command_args[2]
 
-# Load and clean fingerprint data
+# Load and clean fingerprint data using updated directory structure
 fingerprints <- fread(paste0("results/fingerprints/park_fingerprints_", city_name, ".csv"))
 fingerprints[is.na(fingerprints)] <- 0
 fingerprints <- fingerprints[name != '']
 fingerprints[, name := as.factor(name)]
 fingerprints[, osm_id := as.factor(osm_id)]
 
-# Coerce all relevant columns to numeric
+# Coerce all the relevant columns to numeric
+# More generalized by automatically inferring the columns rather than hardcoding
 measure_vars <- setdiff(names(fingerprints), c("osm_id", "name", "area", "total_elements"))
 fingerprints[, (measure_vars) := lapply(.SD, as.numeric), .SDcols = measure_vars]
 
@@ -25,6 +26,7 @@ fingerprints[, (measure_vars) := lapply(.SD, as.numeric), .SDcols = measure_vars
 fingerprints_melt <- melt(fingerprints, id.vars = c('osm_id', 'name', 'area', 'total_elements'))
 
 # Define variables
+# Use _spaces instead of _area and and _elements instead of _nodes (naming change from original)
 area_vars <- c('physical_spaces', 'environmental_spaces', 'nature_spaces', 'social_spaces', 'cultural_spaces')
 node_vars <- c('physical_elements', 'environmental_elements', 'nature_elements', 'social_elements', 'cultural_elements')
 
@@ -33,11 +35,13 @@ THRESHOLD_LM_SPACES <- 0.05
 THRESHOLD_LM_ELEMENTS <- 2
 
 # Area regression residuals
+# Generalized into a reusable function
 get_area_residuals <- function(varname) {
   dt <- fingerprints_melt[variable == varname]
   dt[, log_value := log(1 + value, base = 2)]
   dt[, log_area := log(1 + area, base = 2)]
   dt_valid <- dt[value > THRESHOLD_LM_SPACES]
+  # If there is insufficient data then set residuals to 0 to avoid regression errors
   if (nrow(dt_valid) < 2) {
     dt[, residuals := 0]
   } else {
@@ -47,6 +51,7 @@ get_area_residuals <- function(varname) {
   dt
 }
 
+# Run for all space features
 area_residuals <- lapply(area_vars, get_area_residuals)
 area_residuals <- rbindlist(area_residuals)
 area_residuals[, residuals_zeta := scale(residuals)]
@@ -68,20 +73,22 @@ get_node_residuals <- function(varname) {
   dt
 }
 
+# Run for all element features
 node_residuals <- lapply(node_vars, get_node_residuals)
 node_residuals <- rbindlist(node_residuals)
 node_residuals[, residuals_zeta := scale(residuals)]
 node_residuals[, variable := gsub("_elements", "", variable)]
 node_residuals[, variable := as.factor(variable)]
 
-# Combine residuals and average
+# Combine residuals and get the average
+# Do a full join by osm id and variable rather than matching suffixes manually
 all_residuals <- full_join(
   node_residuals[, .(osm_id, variable, name, residuals_zeta_nodes = residuals_zeta)],
   area_residuals[, .(osm_id, variable, name, residuals_zeta_areas = residuals_zeta)],
   by = c("osm_id", "variable", "name")
 )
 
-# Replace missing with 0
+# Replace missing values with 0
 all_residuals[is.na(residuals_zeta_nodes), residuals_zeta_nodes := 0]
 all_residuals[is.na(residuals_zeta_areas), residuals_zeta_areas := 0]
 
@@ -89,7 +96,7 @@ all_residuals[is.na(residuals_zeta_areas), residuals_zeta_areas := 0]
 all_residuals[, combined_score := rowMeans(.SD, na.rm = TRUE),
               .SDcols = c("residuals_zeta_nodes", "residuals_zeta_areas")]
 
-# Pivot to wide format: one row per park, columns = activity categories
+# Use wide format: one row per park
 wide_scores <- dcast(all_residuals, osm_id + name ~ variable, value.var = "combined_score")
 
 # Save output
@@ -97,12 +104,12 @@ output_file <- paste0("results/scores/parks/activities/park_scores_", city_name,
 dir.create(dirname(output_file), showWarnings = FALSE, recursive = TRUE)
 fwrite(wide_scores, output_file)
 
-# ---------------------------
-# Health Burden Score Calculation
-# ---------------------------
+# ------------------------
+# Health Score Calculation
+# ------------------------
 
-# Health burden weights (as a data.frame)
-burden_weights <- data.frame(
+# Health outcome weights - determined using health_weights.py in the health_mapping directory
+health_weights <- data.frame(
   variable = c("cultural", "environmental", "nature", "physical", "social"),
   Anxiety = c(0.0, 0.210526, 0.153846, 0.047619, 0.0),
   Asthma = c(0.0, 0.052632, 0.076923, 0.0, 0.0),
@@ -114,22 +121,22 @@ burden_weights <- data.frame(
 # Melt wide_scores to long format for joining
 wide_long <- melt(wide_scores, id.vars = c("osm_id", "name"), variable.name = "variable")
 
-# Join with burden weights
-joined <- merge(wide_long, burden_weights, by = "variable")
+# Join activity scores with health weights
+joined <- merge(wide_long, health_weights, by = "variable")
 
-# Multiply each score by corresponding burden weight
-for (burden in c("Anxiety", "Asthma", "Depression", "Diabetes", "Hypertension")) {
-  joined[[burden]] <- joined$value * joined[[burden]]
+# Multiply each activity score by the corresponding health weight
+for (health in c("Anxiety", "Asthma", "Depression", "Diabetes", "Hypertension")) {
+  joined[[health]] <- joined$value * joined[[health]]
 }
 
-# Sum by park across all activity categories for each burden
+# Sum across all activity categories for each health outcome to get per-park health scores
 health_scores <- joined[, lapply(.SD, sum), by = .(osm_id, name), .SDcols = c("Anxiety", "Asthma", "Depression", "Diabetes", "Hypertension")]
 
-# Make health score column names lowercase
+# Set health score column names to lowercase
 setnames(health_scores, old = names(health_scores)[3:ncol(health_scores)],
          new = tolower(names(health_scores)[3:ncol(health_scores)]))
 
-# Save to file
+# Save to separate health score file
 health_output_file <- paste0("results/scores/parks/health/park_scores_", city_name, ".csv")
 dir.create(dirname(health_output_file), showWarnings = FALSE, recursive = TRUE)
 fwrite(health_scores, health_output_file)

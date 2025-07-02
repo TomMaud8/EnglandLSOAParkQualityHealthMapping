@@ -22,11 +22,13 @@ parser.add_argument('--region')
 parser.add_argument('--lat', required=False, default=0, type=float)
 parser.add_argument('--lon', required=False, default=0, type=float)
 parser.add_argument('--radius', required=False, default=0, type=float)
-parser.add_argument('--limit', required=False, type=int, help='Limit the number of parks to process (random sample)')
+# Added an optional limit feature for testing smaller sample sizes
+parser.add_argument('--limit', required=False, type=int, help='Get random sample of n parks')
 
 args = parser.parse_args()
 print(args)
 
+# Functionality kept the same but pathing organization changed slightly
 region_key = args.region.replace("/", "-")
 city_dir = f"osmium_extractor/parks_geojson/{args.city}"
 os.makedirs(city_dir, exist_ok=True)
@@ -49,7 +51,7 @@ PBF_REGION = f"osmium_extractor/regions_geojson/{region_key}"
 
 couchdb_util = CouchDBUtil(args.couchdb, CITY.name)
 
-# Replacing os.system with subprocess.run for 'osmium export'
+# Replaced os.system with subprocess.run
 try:
     subprocess.run([
         "osmium", "export", f"{PBF_REGION}.osm.pbf",
@@ -64,17 +66,16 @@ except subprocess.CalledProcessError as e:
 
 shapes_file = gpd.read_file(f"{PBF_REGION}.geojson")
 
+# Limit feature functionality
 # Get named parks
 all_parks = list(filter(lambda p: p.name, CITY.get_parks()))
-
-# If --limit is set, take a random sample of that many parks
+# If the limit parameter is specified then take a random sample of that many parks
 if args.limit is not None and args.limit > 0:
     parks = random.sample(all_parks, min(args.limit, len(all_parks)))
 else:
     parks = all_parks
 
 for i, park in enumerate(parks, 1):
-    boundary = f"{city_dir}/{park.osm_id}.geojson"
     try:
         shape_of_park = park.compute_shape_osmium(shapes_file, write=False)
         shape_of_park.to_file(boundary, driver="GeoJSON")
@@ -82,9 +83,9 @@ for i, park in enumerate(parks, 1):
         print(f"{park.osm_id}: {e}\n")
         continue
     print(f"{i} :: Processing {park.name}")
+    boundary = f"{city_dir}/{park.osm_id}.geojson"
     output_file_name = f"{city_dir}/{park.osm_id}_elements.pbf"
-
-    # Replacing os.system with subprocess.run for 'osmium extract'
+    # Replaced os.system with subprocess.run
     try:
         subprocess.run([
             "osmium", "extract",

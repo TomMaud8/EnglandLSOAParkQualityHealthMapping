@@ -16,7 +16,8 @@ couchdb_util = CouchDBUtil(args.couchdb, args.city)
 
 activity_map = pd.read_csv('data/lexicon.csv')
 
-# Define expected categories
+# Instead of hardcoding the categories I define a list and then get the column names dynamically
+# Expected activity categories
 activity_categories = ["social", "physical", "cultural", "nature", "environmental"]
 element_columns = [f"{cat}_elements" for cat in activity_categories]
 space_columns = [f"{cat}_spaces" for cat in activity_categories]
@@ -30,6 +31,7 @@ def extract_elements(park):
             if len(matched_activity.index):
                 for index, row in matched_activity.iterrows():
                     node_tag_matched[matched_activity.loc[index, 'activity_category']] += 1
+        # Use pop instead of del to remove any 'none' values
         node_tag_matched.pop('none', None)
         for act, c in node_tag_matched.items():
             collected_elements[act] += c / sum(node_tag_matched.values())
@@ -48,11 +50,13 @@ def extract_spaces(park):
                 if len(matched_activity.index):
                     for index, row in matched_activity.iterrows():
                         way_tag_matched[matched_activity.loc[index, 'activity_category']] += 1
+            # Use pop instead of del to remove any 'none' values
             way_tag_matched.pop('none', None)
             for act, c in way_tag_matched.items():
                 collected_space[act] += (c / sum(way_tag_matched.values())) * float(way_area)
     return collected_space
 
+# Changed to be more generalized and loop over the dynamic columns
 def adjust_overlaps(park_fingerprints):
     park_fingerprints = park_fingerprints.fillna(0)
     rs = park_fingerprints[~park_fingerprints['name'].isna()]
@@ -69,6 +73,7 @@ for i, park in tqdm(enumerate(parks_of_city, 1), desc=args.city, total=len(parks
         continue
     activities_elements = extract_elements(park)
     activities_spaces = extract_spaces(park)
+    # Use `|` for dictionary unpacking and do not use .most_common()
     characterizations.append(
         {'osm_id': park.id, 'name': park['tags'].get('name', ''), 'area': park['area'],
          'total_elements': len(park['elements']), 'total_spaces': len(park['children'])} |
@@ -78,13 +83,13 @@ for i, park in tqdm(enumerate(parks_of_city, 1), desc=args.city, total=len(parks
 
 fingerprints = pd.DataFrame(characterizations)
 
-# Ensure all expected element and space columns exist, even if empty
+# Make sure that all expected element and space columns exist, even if they are empty
 for col in element_columns + space_columns:
     if col not in fingerprints.columns:
         fingerprints[col] = 0.0
 
 fingerprints = adjust_overlaps(fingerprints)
 
-# Save selected columns to CSV
+# Save the selected columns to CSV using the defined variables rather than hardcoding
 output_columns = ["osm_id", "name", "area", "total_elements", "total_spaces"] + element_columns + space_columns
 fingerprints[output_columns].to_csv(f"results/fingerprints/park_fingerprints_{args.city}.csv", index=False)
