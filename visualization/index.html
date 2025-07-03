@@ -32,20 +32,39 @@
         </select>
     </label>
     <button id="toggleParkInfo">Show Park Info</button>
+    <button id="toggleVisualizationInfo">?</button>
+</div>
+<div id="visualizationInfo">
+    <h3>Information about the visualization</h3>
+    <h4>Scoring:</h4>
+    <p>
+        The park activity scores are determined by the quantity of complementary elements and spaces, as well as, the area of the park and the spaces it contains.
+        For example, a park with more sports grounds will score higher in the physical category. The park health scores are then determined by the extent to which the
+        park's elements and spaces help prevent against each health burden based on existing evidence. The LSOA activity and health scores are calculated by taking the
+        sum of the weighted areas of park infleunce zone intersections multiplied by the parks scores in each category. The LSOA health scores show how well the quality
+        of the parks that influence the LSOA region help prevent against each health burden in that area.
+    </p>
+    <h4>LSOA regions:</h4>
+    <p>
+        The colours of the LSOA regions are based on their score in the selected health score category. -5 is the lowest possible score, 0 is average, and 5 is the highest.
+        The score colour scale is shown in the legend located in the top right corner of the map. Clicking on a LSOA will highlight the parks that influence it.
+        A park influences a LSOA if the LSOA intersects with the infleunce zone of the park. Selecting a LSOA will also display it's key information, scores, and the
+        prescription counts per capita in the region. This information is shown under the map.
+    </p>
+    <h4>Parks:</h4>
+    <p>
+        All highlighted parks are shown in green with a number pointing to it. The influence zones show the park's most probable area of population usability. The park
+        influence zones are also coloured based on the selected health score category, however, this time based on the total prescription counts within the influence zone
+        for that health outcome. Red zones communicate those that have the higher-end of the prescription count, yellow is average, and blue is the lower-end.
+        Once a LSOA region is selected, the "Show Park Info" button can be clicked to get the list of parks that influence the LSOA, along with the park information
+        (displayed under the LSOA information section). This shows the park scores and the total prescription counts within the park's influence zone.
+        The parks can be linked using the number system.
+    </p>
 </div>
 <div id="map">
     <div id="legend">
-        <div><span class="legend-box" style="background: #a50026"></span> -5</div>
-        <div><span class="legend-box" style="background: #d73027"></span> -4</div>
-        <div><span class="legend-box" style="background: #f46d43"></span> -3</div>
-        <div><span class="legend-box" style="background: #fdae61"></span> -2</div>
-        <div><span class="legend-box" style="background: #cccccc"></span> -1</div>
-        <div><span class="legend-box" style="background: #e0e0e0"></span> 0</div>
-        <div><span class="legend-box" style="background: #a6d96a"></span> 1</div>
-        <div><span class="legend-box" style="background: #66bd63"></span> 2</div>
-        <div><span class="legend-box" style="background: #1a9850"></span> 3</div>
-        <div><span class="legend-box" style="background: #006837"></span> 4</div>
-        <div><span class="legend-box" style="background: #004529"></span> 5</div>
+        <div id="colorGradientBar"></div>
+        <div id="colorLabels"></div>
     </div>
 </div>
 <div id="parkInfo"><em>Click on an LSOA region to get information...</em></div>

@@ -32,9 +32,9 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 function getZoneColor(value, thresholds) {
-    if (value <= thresholds[0]) return "green";
-    else if (value <= thresholds[1]) return "orange";
-    else return "red";
+    if (value <= thresholds[0]) return "#2166ac";   // Blue (best)
+    else if (value <= thresholds[1]) return "#fdae61"; // Yellow (middle)
+    else return "#b2182b";                           // Red (worst)
 }
 
 const lsoaLayer = L.geoJSON(null, {
@@ -91,14 +91,23 @@ document.getElementById("healthCategorySelect").addEventListener("change", () =>
     updateInfluenceZoneColors();
 });
 
+// Reversed colorblind-safe blue–orange diverging palette (blue = best, red = worst)
 const colorPalette = [
-    '#a50026', '#d73027', '#f46d43', '#fdae61', '#fdbf6f',
-    '#cccccc', '#e0e0e0', '#b2df8a', '#66bd63', '#1a9850',
-    '#006837', '#004529'
+    '#67001f', // -5 (worst, deep red)
+    '#b2182b', // -4
+    '#d6604d', // -3
+    '#f4a582', // -2
+    '#fddbc7', // -1
+    '#f0f0f0', //  0 (neutral)
+    '#bdc9e1', // +1
+    '#74a9cf', // +2
+    '#2b8cbe', // +3
+    '#045a8d', // +4
+    '#023858'  // +5 (best, deep blue)
 ];
 
 const colorScale = d3.scaleThreshold()
-    .domain([-5, -4, -3, -2, -1, -0.001, 0, 1, 2, 3, 4, 5])
+    .domain([-4.5, -3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5])
     .range(colorPalette);
 
 const getFillColor = score => colorScale(score);
@@ -242,13 +251,14 @@ function updateParkDetails() {
 
     intersecting.forEach(z => {
         const actScores = parkActivityScores[z.properties.osm_id] || {};
+        const parkNum = z.properties._parkIndex ?? '?';
         const name = actScores.name || z.properties.osm_id;
         const hlthScores = parkHealthScores[z.properties.osm_id] || {};
         const intersection = turf.intersect(z, lsoaPoly);
         const area = intersection ? (turf.area(intersection) / 1e6).toFixed(3) : "0.000";
 
         parkHtml += `<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px;">`;
-        parkHtml += `<div class="infoBlock"><h3>${name}</h3>LSOA Overlap Area: ${area} km²</div>`;
+        parkHtml += `<div class="infoBlock"><h3>${parkNum}. ${name}</h3>LSOA Overlap Area: ${area} km²</div>`;
 
         parkHtml += `<div class="infoBlock"><strong>Activity Scores</strong><br>`;
         Object.entries(actScores).forEach(([k, v]) => {
@@ -355,15 +365,44 @@ function handleLsoaClick(feature) {
     influenceZoneLayer.clearLayers();
     parkHighlightLayer.clearLayers();
     intersecting = influenceZones.filter(z => turf.booleanIntersects(z, feature));
+
+    // Clear existing markers
+    if (window.parkMarkers) {
+        window.parkMarkers.forEach(m => map.removeLayer(m));
+    }
+    window.parkMarkers = [];
+
     console.log("Intersecting park features:", intersecting);
 
     intersecting.forEach(z => {
+        const parkIndex = intersecting.indexOf(z) + 1;
+        const parkCentroid = turf.centroid(z);
+        const [lng, lat] = parkCentroid.geometry.coordinates;
+
         influenceZoneLayer.addData(z);
         fetch(`../osmium_extractor/parks_geojson/${currentCity}/${z.properties.osm_id}.geojson`)
             .then(r => r.json())
             .then(data => {
                 const polys = data.features.filter(f => f.geometry.type.includes("Polygon"));
                 polys.forEach(p => parkHighlightLayer.addData(p));
+
+                if (polys.length > 0) {
+                    const parkIndex = intersecting.indexOf(z) + 1;
+                    const parkCentroid = turf.centroid(polys[0]); // Use first park polygon
+                    const [lng, lat] = parkCentroid.geometry.coordinates;
+
+                    const marker = L.marker([lat, lng], {
+                        icon: L.divIcon({
+                            className: 'park-number-label',
+                            html: `<div class="number-label-box">${parkIndex}<div class="label-arrow"></div></div>`,
+                            iconAnchor: [15, 35]
+                        })
+                    }).addTo(map);
+
+                    window.parkMarkers.push(marker);
+
+                    z.properties._parkIndex = parkIndex;
+                }
 
                 const firstFeatureName = data.features.find(f => f.properties?.name)?.properties.name;
                 if (firstFeatureName) {
@@ -399,3 +438,20 @@ document.getElementById("toggleParkInfo").addEventListener("click", () => {
 });
 
 populateCityList();
+
+const colorLabelsContainer = document.getElementById("colorLabels");
+for (let i = -5; i <= 5; i++) {
+    const label = document.createElement("span");
+    label.textContent = i;
+    colorLabelsContainer.appendChild(label);
+}
+
+document.getElementById("toggleVisualizationInfo").addEventListener("click", () => {
+    const infoDiv = document.getElementById("visualizationInfo");
+    const button = document.getElementById("toggleVisualizationInfo");
+
+    const isVisible = infoDiv.style.display === "block";
+
+    infoDiv.style.display = isVisible ? "none" : "block";
+    button.classList.toggle("active", !isVisible);
+});
