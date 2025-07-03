@@ -40,6 +40,7 @@ function computeLinearRegression(data) {
     const ssTot = d3.sum(data, d => Math.pow(d.burden - meanY, 2));
     const ssRes = d3.sum(data, d => Math.pow(d.burden - (slope * d.score + intercept), 2));
     const rSquared = 1 - (ssRes / ssTot);
+    const r = Math.sqrt(Math.abs(rSquared)) * Math.sign(slope);
 
     const xVals = d3.extent(data, d => d.score);
     return {
@@ -49,7 +50,8 @@ function computeLinearRegression(data) {
         y2: slope * xVals[1] + intercept,
         slope,
         intercept,
-        rSquared
+        rSquared,
+        r
     };
 }
 
@@ -216,7 +218,7 @@ function drawDotPlot(data, xLabel, yLabel) {
         .attr("font-size", "16px")
         .attr("font-weight", "bold")
         .attr("fill", "red")
-        .text(`y = ${reg.slope.toFixed(2)}x + ${reg.intercept.toFixed(2)} | R² = ${reg.rSquared.toFixed(2)}`);
+        .text(`y = ${reg.slope.toFixed(2)}x + ${reg.intercept.toFixed(2)} | r = ${reg.r.toFixed(2)} | R² = ${reg.rSquared.toFixed(2)}`);
 
     svg.append("text")
         .attr("class", "axis-label")
@@ -246,3 +248,13 @@ document.getElementById("citySelect").addEventListener("change", updateChart);
 document.getElementById("scoreCategorySelect").addEventListener("change", updateChart);
 document.getElementById("prescriptionCategorySelect").addEventListener("change", updateChart);
 updateChart();
+
+document.getElementById("toggleVisualizationInfo").addEventListener("click", () => {
+    const infoDiv = document.getElementById("visualizationInfo");
+    const button = document.getElementById("toggleVisualizationInfo");
+
+    const isVisible = infoDiv.style.display === "block";
+
+    infoDiv.style.display = isVisible ? "none" : "block";
+    button.classList.toggle("active", !isVisible);
+});

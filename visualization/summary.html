@@ -30,7 +30,7 @@
     <label style="margin-left: 20px;"><strong>Score Category:</strong>
         <select id="scoreCategorySelect"></select>
     </label>
-    <label style="margin-left: 20px;"><strong>Prescription Outcome:</strong>
+    <label style="margin-left: 20px;"><strong>Prescription Category:</strong>
         <select id="prescriptionCategorySelect">
             <option value="anxiety">Anxiety</option>
             <option value="asthma">Asthma</option>
@@ -39,6 +39,24 @@
             <option value="hypertension">Hypertension</option>
         </select>
     </label>
+    <button id="toggleVisualizationInfo">?</button>
+</div>
+
+<div id="visualizationInfo">
+    <h3>Information about the visualization</h3>
+    <h4>Dot plot:</h4>
+    <p>
+        The dot plot shows the relationship between the selected score category and the selected prescription category.
+        Each point is an LSOA within the specified city. Highlighting over each point gives you the name of the LSOA.
+        The best-fit line represents the general trend of the points. The equation of the best-fit line (y),
+        correlation coefficient (r), and variance (R²) can all be seen in the top right corner of the visualization.
+    </p>
+    <h4>Tables:</h4>
+    <p>
+        The left table under the dot plot shows the top ranking LSOA's in the city by the specified score category.
+        The prescription count per capita in the selected prescription category is also shown for each LSOA. The right
+        table does the same but for parks in the city and the prescription counts are shown per influence zone.
+    </p>
 </div>
 
 <svg id="dotPlot"></svg>
