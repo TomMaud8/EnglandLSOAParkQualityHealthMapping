@@ -1,3 +1,5 @@
+// Home (map) page js code
+
 // Highlight active page in navigation bar
 const path = window.location.pathname;
 document.getElementById(path.includes("summary") ? "summaryLink" : "mapLink").classList.add("active");
@@ -107,32 +109,6 @@ let allLsoas = [];
 let currentCity = null;
 let influenceZoneColourThresholds = [0, 0];
 
-// Update influence zone colouring
-function updateInfluenceZoneColours() {
-    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
-    const propKey = `o_${cat}_quantity_per_capita`;
-
-    // Get all numeric values
-    const values = influenceZones.map(f => parseFloat(f.properties?.[propKey])).filter(v => !isNaN(v));
-    if (!values.length) return;
-
-    // Set quantiles (33%, 66%, 99%) as colour thresholds
-    const sorted = [...values].sort((a, b) => a - b);
-    const q1 = sorted[Math.floor(sorted.length / 3)];
-    const q2 = sorted[Math.floor((2 * sorted.length) / 3)];
-    influenceZoneColourThresholds = [q1, q2];
-
-    // Apply the styling to the layer
-    influenceZoneLayer.setStyle(feature => {
-        const val = parseFloat(feature.properties?.[propKey]);
-        return {
-            color: !isNaN(val) ? getZoneColour(val, influenceZoneColourThresholds) : "gray",
-            weight: 2,
-            fillOpacity: 0.3
-        };
-    });
-}
-
 // Get the list of supported cities
 async function populateCityList() {
     const select = document.getElementById("citySelect");
@@ -159,7 +135,7 @@ async function loadCityData(city) {
     // UI state reset
     lsoaPoly = null;
     intersecting = [];
-    document.getElementById("parkInfo").innerHTML = "<em>Click on an LSOA region to get information...</em>";
+    document.getElementById("parkInfo").innerHTML = "<em>Click on a LSOA to get information...</em>";
     document.getElementById("parkDetails").style.display = "none";
     document.getElementById("parkDetails").innerHTML = "";
     document.getElementById("toggleParkInfo").textContent = "Show Park Info";
@@ -241,7 +217,7 @@ async function loadCityData(city) {
     map.invalidateSize();
 }
 
-// Handling the click functionality for LSOAs
+// Handle the click functionality for LSOAs
 function handleLsoaClick(feature) {
     // Get LSOA polygon
     console.log("Clicked LSOA feature:", feature);
@@ -430,7 +406,33 @@ function getParkDetails() {
     }
 }
 
-// Rendering colour legend labels
+// Update influence zone colouring
+function updateInfluenceZoneColours() {
+    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
+    const propKey = `o_${cat}_quantity_per_capita`;
+
+    // Get all numeric values
+    const values = influenceZones.map(f => parseFloat(f.properties?.[propKey])).filter(v => !isNaN(v));
+    if (!values.length) return;
+
+    // Set quantiles (33%, 66%, 99%) as colour thresholds
+    const sorted = [...values].sort((a, b) => a - b);
+    const q1 = sorted[Math.floor(sorted.length / 3)];
+    const q2 = sorted[Math.floor((2 * sorted.length) / 3)];
+    influenceZoneColourThresholds = [q1, q2];
+
+    // Apply the styling to the layer
+    influenceZoneLayer.setStyle(feature => {
+        const val = parseFloat(feature.properties?.[propKey]);
+        return {
+            color: !isNaN(val) ? getZoneColour(val, influenceZoneColourThresholds) : "gray",
+            weight: 2,
+            fillOpacity: 0.3
+        };
+    });
+}
+
+// Render colour legend labels
 const colourLabelsContainer = document.getElementById("colourLabels");
 for (let i = -5; i <= 5; i++) {
     const label = document.createElement("span");

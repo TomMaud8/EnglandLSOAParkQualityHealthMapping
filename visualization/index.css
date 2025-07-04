@@ -22,8 +22,8 @@ body {
 }
 
 #toggleVisualizationInfo.active {
-    background-colour: #007bff;
-    colour: white;
+    background-color: #007bff;
+    color: white;
     border: 1px solid #007bff;
     border-radius: 4px;
 }
