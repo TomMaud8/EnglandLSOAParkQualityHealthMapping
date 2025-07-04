@@ -76,6 +76,7 @@ else:
     parks = all_parks
 
 for i, park in enumerate(parks, 1):
+    boundary = f"{city_dir}/{park.osm_id}.geojson"
     try:
         shape_of_park = park.compute_shape_osmium(shapes_file, write=False)
         shape_of_park.to_file(boundary, driver="GeoJSON")
@@ -83,7 +84,6 @@ for i, park in enumerate(parks, 1):
         print(f"{park.osm_id}: {e}\n")
         continue
     print(f"{i} :: Processing {park.name}")
-    boundary = f"{city_dir}/{park.osm_id}.geojson"
     output_file_name = f"{city_dir}/{park.osm_id}_elements.pbf"
     # Replaced os.system with subprocess.run
     try:
