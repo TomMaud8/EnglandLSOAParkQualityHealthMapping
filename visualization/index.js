@@ -112,18 +112,12 @@ let influenceZoneColourThresholds = [0, 0];
 // Get the list of supported cities
 async function populateCityList() {
     const select = document.getElementById("citySelect");
-    const cities = ["london", "birmingham", "manchester", "liverpool", "leeds"];
 
-    // Add city options
-    cities.forEach(city => {
-        const opt = document.createElement("option");
-        opt.value = city;
-        opt.textContent = capitalize(city);
-        select.appendChild(opt);
-    });
-
-    // Load initial city - London
-    loadCityData(cities[0]);
+    // Use the first option as the default city
+    const initialCity = select.options[0]?.value;
+    if (initialCity) {
+        loadCityData(initialCity);
+    }
 
     // Update accordingly when new city is selected
     select.addEventListener("change", () => loadCityData(select.value));
