@@ -5,6 +5,10 @@ html, body {
     height: 100%;
 }
 
+button, #citySelect, #healthCategorySelect {
+    border-radius: 5px;
+}
+
 body {
     display: block;
     overflow-x: hidden;
@@ -12,13 +16,25 @@ body {
 }
 
 #controls {
+    display: flex;
+    align-items: center;
     padding: 0 0 0 10px;
     background: #f0f0f0;
+}
+
+#clearLsoaSelection {
+    font-weight: bold;
 }
 
 #visualizationInfo {
     display: none;
     padding: 0 0 0 10px;
+}
+
+#toggleVisualizationInfo {
+    margin-left: auto;
+    margin-right: 20px;
+    font-weight: bold;
 }
 
 #toggleVisualizationInfo.active {
@@ -47,6 +63,7 @@ body {
     flex-direction: column;
     align-items: center;
     width: 220px;
+    border-radius: 5px;
 }
 
 #colourGradientBar {
@@ -54,10 +71,11 @@ body {
     height: 12px;
     background: linear-gradient(to right,
     #67001f, #b2182b, #d6604d, #f4a582, #fddbc7,
-    #f0f0f0,
-    #bdc9e1, #74a9cf, #2b8cbe, #045a8d, #023858);
+    #fee090, #ffffbf, #fffebe, #fff28c, #e6e6a5,
+    #d0d1e6, #a6bddb, #74a9cf, #2b8cbe, #045a8d);
     border: 1px solid #aaa;
     margin-bottom: 4px;
+    border-radius: 5px;
 }
 
 #colourLabels {
@@ -161,7 +179,7 @@ body {
 
 .nav-link {
     text-decoration: none;
-    color: #333;
+    color: #f0f0f0;
     font-weight: bold;
     padding: 4px 8px;
 }
@@ -208,4 +226,8 @@ body {
     border-right: 5px solid transparent;
 }
 
+body, #legend, #parkInfo, #parkDetails, #header, #controls {
+    background-color: #28282b;
+    color: #f0f0f0;
+}
 

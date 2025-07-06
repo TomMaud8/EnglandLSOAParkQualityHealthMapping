@@ -122,7 +122,7 @@ function createScatterPlot(data, xLabel, yLabel) {
                 .text(`${d.name} (${d.lsoa})`)
                 .attr("font-size", "12px")
                 .attr("font-weight", "bold")
-                .attr("fill", "#444")
+                .attr("fill", "#0077cc")
                 .attr("pointer-events", "none");
         })
         .on("mouseout", () => g.selectAll(".hover-label").remove());
@@ -140,7 +140,7 @@ function createScatterPlot(data, xLabel, yLabel) {
 
     // Regression equation, correlation coefficient, and variance
     svg.append("text")
-        .attr("x", svg.node().clientWidth - 10)
+        .attr("x", svg.node().clientWidth - 28)
         .attr("y", 20)
         .attr("text-anchor", "end")
         .attr("font-size", "16px")
@@ -154,6 +154,7 @@ function createScatterPlot(data, xLabel, yLabel) {
         .attr("x", margin.left + width / 2)
         .attr("y", svg.node().clientHeight - 10)
         .style("text-anchor", "middle")
+        .style("fill", "#f0f0f0")
         .text(`${capitalize(xLabel)} Score`);
 
     // Y-axis label
@@ -163,6 +164,7 @@ function createScatterPlot(data, xLabel, yLabel) {
         .attr("x", -svg.node().clientHeight / 2)
         .attr("y", 15)
         .style("text-anchor", "middle")
+        .style("fill", "#f0f0f0")
         .text(`${capitalize(yLabel)} Prescription Burden Per Capita`);
 }
 

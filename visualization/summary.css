@@ -1,12 +1,28 @@
-body {
-    font-family: sans-serif;
+html, body {
     margin: 0;
     padding: 0;
+    font-family: sans-serif;
+    height: 100%;
+    background-color: #28282b;
+    color: #f0f0f0;
+}
+
+body {
+    display: block;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+button, #citySelect, #scoreCategorySelect, #prescriptionCategorySelect {
+    border-radius: 5px;
 }
 
 #controls {
-    padding: 10px;
-    background: #f0f0f0;
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 10px;
+    background-color: #28282b;
+    color: #f0f0f0;
 }
 
 label {
@@ -15,6 +31,7 @@ label {
 
 .toggle-group {
     margin-bottom: 10px;
+    font-weight: bold;
 }
 
 svg {
@@ -38,7 +55,8 @@ svg {
     justify-content: space-between;
     align-items: center;
     padding: 10px 20px 10px 10px;
-    background: #f9f9f9;
+    background-color: #28282b;
+    color: #f0f0f0;
     flex-wrap: wrap;
 }
 
@@ -52,16 +70,17 @@ svg {
     display: flex;
     gap: 20px;
     font-size: 15px;
-    background: none;
     padding: 0;
     min-width: auto;
+    background-color: #28282b;
+    color: #f0f0f0;
 }
 
 .nav-link {
     text-decoration: none;
-    color: #333;
     font-weight: bold;
     padding: 4px 8px;
+    color: #f0f0f0;
 }
 
 .nav-link.active {
@@ -72,19 +91,25 @@ svg {
 
 #rankingControls {
     display: flex;
+    justify-content: flex-start;
     align-items: center;
-    justify-content: space-between;
-    padding: 20px;
+    gap: 20px;
+    padding-left: 10px;
 }
 
-#rankingControls h1 {
+#rankingTitle {
     font-size: 20px;
-    margin: 0;
 }
 
 #visualizationInfo {
     display: none;
     padding: 0 0 0 10px;
+}
+
+#toggleVisualizationInfo {
+    margin-left: auto;
+    margin-right: 20px;
+    font-weight: bold;
 }
 
 #toggleVisualizationInfo.active {
@@ -117,7 +142,8 @@ th, td {
 }
 
 th {
-    background-color: #f0f0f0;
+    background-color: #28282b;
+    color: #f0f0f0;
 }
 
 #toggleRankingBtn {
@@ -125,3 +151,4 @@ th {
     font-size: 14px;
     cursor: pointer;
 }
+
