@@ -55,7 +55,7 @@ async function loadData(city, scoreType, scoreCategory, prescriptionCategory) {
     }).filter(Boolean);
 }
 
-// Compute dot plot linear regression
+// Compute scatterplot linear regression
 // Output linear equation, correlation coefficient, and variance
 function computeLinearRegression(data) {
     const n = data.length;
@@ -90,7 +90,7 @@ function computeLinearRegression(data) {
 
 // Create the scatterplot
 function createScatterPlot(data, xLabel, yLabel) {
-    const svg = d3.select("#dotPlot");
+    const svg = d3.select("#scatterPlot");
     svg.selectAll("*").remove();
 
     const margin = { top: 30, right: 30, bottom: 50, left: 60 },
