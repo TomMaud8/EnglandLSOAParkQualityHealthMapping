@@ -225,24 +225,23 @@ async function loadCityData(city) {
     }).addTo(map);
 
 
-    // Get the min/max prescription values for LSOA scaling
-    lsoaGeo.features.forEach(f => {
+    // Reset prescription ranges
+    ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
+        lsoaPrescriptionRanges[k] = [Infinity, -Infinity];
+        parkPrescriptionRanges[k] = [Infinity, -Infinity];
+    });
+
+    // Update prescription ranges - get min and max values
+    // Used for determining the colours of the score bars and the park influence zones based on prescription volume
+    const allFeatures = [...lsoaGeo.features, ...zones.features];
+    allFeatures.forEach(f => {
         ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
             const val = parseFloat(f.properties[`o_${k}_quantity_per_capita`] ?? NaN);
             if (!isNaN(val)) {
                 lsoaPrescriptionRanges[k][0] = Math.min(lsoaPrescriptionRanges[k][0], val);
                 lsoaPrescriptionRanges[k][1] = Math.max(lsoaPrescriptionRanges[k][1], val);
-            }
-        });
-    });
-
-    // Get the min/max prescription values for park influence zone scaling
-    zones.features.forEach(f => {
-        ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
-            const val = parseFloat(f.properties[`o_${k}_quantity_per_capita`] ?? NaN);
-            if (!isNaN(val)) {
-                parkPrescriptionRanges[k][0] = Math.min(parkPrescriptionRanges[k][0], val);
-                parkPrescriptionRanges[k][1] = Math.max(parkPrescriptionRanges[k][1], val);
+                parkPrescriptionRanges[k][0] = lsoaPrescriptionRanges[k][0];
+                parkPrescriptionRanges[k][1] = lsoaPrescriptionRanges[k][1];
             }
         });
     });
@@ -251,7 +250,7 @@ async function loadCityData(city) {
     map.invalidateSize();
 }
 
-// Handle the click functionality for LSOAs
+// Handle the click functionality for lsoas
 function handleLsoaClick(feature) {
     // Get LSOA polygon
     console.log("Clicked LSOA feature:", feature);
@@ -269,21 +268,24 @@ function handleLsoaClick(feature) {
         layer.setStyle({
             color: "black",
             weight: 0.5,
-            fillOpacity: 0.1
+            fillOpacity: 0,
+            fillColor: "#ffffff00"
         });
     });
 
     // Emphasize selected LSOA
     if (feature.layerRef) {
+        const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
+        const score = parseFloat(feature.properties?.healthScores?.[cat]);
         feature.layerRef.setStyle({
             color: "black",
             weight: 4,
-            fillOpacity: 0.7
+            fillOpacity: 0.9,
+            fillColor: !isNaN(score) ? getColour(score, -5, 5) : "#cccccc"
         });
         // Bring zones and parks forward
         parkLayer.bringToFront();
         influenceZoneLayer.bringToFront();
-
         // Delay bringing the selected LSOA to the front
         setTimeout(() => {
             feature.layerRef.bringToFront();
@@ -550,11 +552,14 @@ document.getElementById("clearLsoaSelection").addEventListener("click", () => {
     intersecting = [];
 
     // Reset all lsoa polygon styles
+    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
     lsoaLayer.eachLayer(layer => {
+        const score = parseFloat(layer.feature.properties?.healthScores?.[cat]);
         layer.setStyle({
             color: "black",
-            weight: 2,
-            fillOpacity: 0.7
+            weight: 1,
+            fillOpacity: 0.7,
+            fillColor: !isNaN(score) ? getColour(score, -5, 5) : "#cccccc"
         });
     });
 
