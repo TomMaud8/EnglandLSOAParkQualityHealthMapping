@@ -178,7 +178,7 @@ function updateTables(data, scoreCategory) {
     // Update the column headers with the selected options
     const capitalCategory = prescriptionCategory.charAt(0).toUpperCase() + prescriptionCategory.slice(1);
     document.getElementById("lsoaPrescriptionHeader").textContent = `${capitalCategory} Prescription Count Per Capita`;
-    document.getElementById("parkPrescriptionHeader").textContent = `Influence Zone ${capitalCategory} Prescription Count Per Capita`;
+    document.getElementById("parkPrescriptionHeader").textContent = `Influence Zone Average ${capitalCategory} Prescription Count Per Capita`;
     document.getElementById("currentCategory").textContent = scoreCategory.charAt(0).toUpperCase() + scoreCategory.slice(1);
 
     // Sort lsoa entries by score and select the top/lowest 100
