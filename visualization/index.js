@@ -27,76 +27,62 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 // Load dropdown city list and initialize map with first city
-document.addEventListener("DOMContentLoaded", populateCityList);
-
-// TODO - Change it so that the scale goes between -5 and 5 and cap it at each end (figure out colour scale)
-// TODO - Change the influence zone prescription burden to average and not total (in influence zone python script)
-// TODO - Add legend for zone colouring with high-medium-low labels
-// TODO - Make zone colouring consistent with the scoring
-// TODO - Organise stylesheets
-
-// LSOA score colour palette using accessible colour scale (red - yellow - blue)
-const colourPalette = [
-    '#67001f',  // dark red
-    '#b2182b',
-    '#d6604d',
-    '#f4a582',
-    '#fddbc7',
-    '#fee090',
-    '#ffffbf',  // light yellow
-    '#fffebe',  // richer yellow
-    '#fff28c',  // stronger yellow
-    '#e6e6a5',  // transition yellow
-    '#d0d1e6',  // pale blue
-    '#a6bddb',
-    '#74a9cf',
-    '#2b8cbe',
-    '#045a8d'   // dark blue
-];
-
-
-// Determining the thresholds for the lSOA mapping scores
-const colourScale = d3.scaleThreshold()
-    .domain([-6.6, -5.5, -4.5, -3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5])
-    .range(colourPalette);
-
-// Map numeric score to colour
-const getFillColour = score => colourScale(score);
+document.addEventListener("DOMContentLoaded", () => {
+    populateCityList();
+    updateLegendColours();
+});
 
 // Utility function to capitalize first letter of a string
 function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-// Assign zone colours based on prescription count thresholds
-function getZoneColour(value, thresholds) {
-    if (value <= thresholds[0]) return "#2166ac";      // Blue = low burden
-    else if (value <= thresholds[1]) return "#fdae61"; // Yellow = middle
-    return "#b2182b";                                  // Red = high burden
-}
+// Main colour function for scores and influence zones
+function getColour(value, min = -5, max = 5, reverse = false) {
+    if (isNaN(value)) return "#ccc";
+    const clamped = Math.max(min, Math.min(max, value));
+    const ratio = (clamped - min) / (max - min);
 
-// Assign bar colour for prescription bars
-function getPrescriptionColour(value, min, max) {
-    if (isNaN(value)) return "#cccccc";
-    if (value <= min) return "#2166ac";
-    if (value >= max) return "#b2182b";
-    const ratio = (value - min) / (max - min);
-    if (ratio < 0.5) {
-        return d3.interpolateRgb("#2166ac", "#fdae61")(ratio * 2);
+    // Standard score scale: red → yellow → blue
+    const scale1 = d3.interpolateRgb("#b2182b", "#ffffbf"); // red → yellow
+    const scale2 = d3.interpolateRgb("#ffffbf", "#2166ac"); // yellow → blue
+
+    // Reversed prescription scale: blue → yellow → red
+    const revScale1 = d3.interpolateRgb("#2166ac", "#ffffbf"); // blue → yellow
+    const revScale2 = d3.interpolateRgb("#ffffbf", "#b2182b"); // yellow → red
+
+    if (reverse) {
+        return ratio < 0.5 ? revScale1(ratio * 2) : revScale2((ratio - 0.5) * 2);
     } else {
-        return d3.interpolateRgb("#fdae61", "#b2182b")((ratio - 0.5) * 2);
+        return ratio < 0.5 ? scale1(ratio * 2) : scale2((ratio - 0.5) * 2);
     }
 }
 
-// LSOA initial polygon styling
+// Set the legend colours
+function updateLegendColours() {
+    const gradientBar = document.getElementById("colourGradientBar");
+    const stops = 100; // smoother gradient
+    let gradient = "linear-gradient(to right";
+
+    for (let i = 0; i <= stops; i++) {
+        const score = -5 + (i / stops) * 10; // range from -5 to 5
+        const color = getColour(score, -5, 5);
+        const pct = (i / stops) * 100;
+        gradient += `, ${color} ${pct.toFixed(2)}%`;
+    }
+    gradient += ")";
+    gradientBar.style.background = gradient;
+}
+
+// Lsoa polygon layer
 const lsoaLayer = L.geoJSON(null, {
     style: feature => {
         const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
         const score = parseFloat(feature.properties?.healthScores?.[category]);
         return {
             color: "black",
-            weight: 2,
-            fillColor: !isNaN(score) ? getFillColour(score) : "#cccccc",
+            weight: 1,
+            fillColor: !isNaN(score) ? getColour(score, -5, 5) : "#cccccc",
             fillOpacity: 0.7
         };
     },
@@ -106,24 +92,15 @@ const lsoaLayer = L.geoJSON(null, {
     }
 }).addTo(map);
 
-// Influence zone styling
+// Influence zone layer
 const influenceZoneLayer = L.geoJSON(null, {
-    style: feature => {
-        const cat = document.getElementById("healthCategorySelect")?.value;
-        const val = parseFloat(feature.properties?.[`o_${cat}_quantity_per_capita`]);
-        return {
-            color: !isNaN(val) ? getZoneColour(val, influenceZoneColourThresholds) : "gray",
-            weight: 2,
-            fillOpacity: 0.3
-        };
-    },
     onEachFeature: (feature, layer) => {
         feature.zoneLayer = layer;
     },
     interactive: false
 }).addTo(map);
 
-// Park polygon styling
+// Park polygon layer
 const parkLayer = L.geoJSON(null, {
     style: {
         color: "black",
@@ -162,9 +139,9 @@ async function loadCityData(city) {
     // UI state reset
     lsoaPoly = null;
     intersecting = [];
-    document.getElementById("parkInfo").innerHTML = "<em>Click on a LSOA to get information...</em>";
-    document.getElementById("parkDetails").style.display = "none";
-    document.getElementById("parkDetails").innerHTML = "";
+    document.getElementById("lsoaInfo").innerHTML = "<em>Click on a LSOA to get information...</em>";
+    document.getElementById("parkInfo").style.display = "none";
+    document.getElementById("parkInfo").innerHTML = "";
     document.getElementById("toggleParkInfo").textContent = "Show Park Info";
     document.getElementById("toggleParkInfo").disabled = true;
     document.getElementById("clearLsoaSelection").disabled = true;
@@ -215,9 +192,6 @@ async function loadCityData(city) {
         influenceZones.push(f);
         parksByOsmId[f.properties.osm_id] = f.properties;
     });
-
-    // Update zone colour thresholds
-    updateInfluenceZoneColours();
 
     // Fit map to the loaded LSOAs
     if (transformedFeatures.length > 0) {
@@ -286,7 +260,7 @@ function handleLsoaClick(feature) {
     document.getElementById("clearLsoaSelection").disabled = false;
 
     // Reset park details
-    const parkContainer = document.getElementById("parkDetails");
+    const parkContainer = document.getElementById("parkInfo");
     const parkInfoWasVisible = parkContainer.style.display !== "none";
     parkContainer.innerHTML = "";
 
@@ -295,7 +269,7 @@ function handleLsoaClick(feature) {
         layer.setStyle({
             color: "black",
             weight: 0.5,
-            fillOpacity: 0.7
+            fillOpacity: 0.1
         });
     });
 
@@ -334,7 +308,7 @@ function handleLsoaClick(feature) {
             const val = parseFloat(v);
             if (!isNaN(val)) {
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getFillColour(val)};"></div></div>`);
+                html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
             }
         }
     });
@@ -345,7 +319,7 @@ function handleLsoaClick(feature) {
     ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
         const val = parseFloat(feature.properties.healthScores?.[k] ?? 0);
         const pct = ((val + 5) / 10 * 100).toFixed(1);
-        html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getFillColour(val)};"></div></div>`);
+        html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
     });
     html.push(`</div>`);
 
@@ -356,11 +330,11 @@ function handleLsoaClick(feature) {
         const val = parseFloat(feature.properties[key] ?? 0);
         const [minVal, maxVal] = lsoaPrescriptionRanges[k];
         const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
-        html.push(`${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getPrescriptionColour(val, minVal, maxVal)};"></div></div>`);
+        html.push(`${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`);
     });
     html.push(`</div>`);
 
-    const lsoaInfoContainer = document.getElementById("parkInfo");
+    const lsoaInfoContainer = document.getElementById("lsoaInfo");
     lsoaInfoContainer.innerHTML = html.join("");
     lsoaInfoContainer.scrollIntoView({ behavior: "smooth" });
 
@@ -386,11 +360,24 @@ function handleLsoaClick(feature) {
     // Show intersecting parks and their influence zones
     intersecting.forEach(z => {
         const parkIndex = intersecting.indexOf(z) + 1;
-        const parkCentroid = turf.centroid(z);
-        const [lng, lat] = parkCentroid.geometry.coordinates;
-
+        if (!map.hasLayer(influenceZoneLayer)) {
+            influenceZoneLayer.addTo(map);
+        }
         // Add zone geometry
-        influenceZoneLayer.addData(z);
+        const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
+        const val = parseFloat(z.properties?.[`o_${cat}_quantity_per_capita`] ?? NaN);
+        const [minVal, maxVal] = parkPrescriptionRanges[cat];
+        const zoneStyle = {
+            color: !isNaN(val) ? getColour(val, minVal, maxVal, true) : "gray",
+            weight: 4,
+            fillOpacity: 0.5
+        };
+
+        const zoneFeature = L.geoJSON(z, {
+            style: zoneStyle,
+            interactive: false
+        });
+        zoneFeature.eachLayer(layer => influenceZoneLayer.addLayer(layer));
 
         // Fetch park polygons using the OSM ID
         fetch(`../osmium_extractor/parks_geojson/${currentCity}/${z.properties.osm_id}.geojson`)
@@ -424,7 +411,7 @@ function handleLsoaClick(feature) {
 
                 // If info panel is already visible, update it accordingly
                 if (parkInfoWasVisible) {
-                    getParkDetails();
+                    getParkInfo();
                     parkContainer.style.display = "block";
                     document.getElementById("toggleParkInfo").textContent = "Hide Park Info";
                 }
@@ -433,8 +420,8 @@ function handleLsoaClick(feature) {
 }
 
 // Get park information
-function getParkDetails() {
-    const container = document.getElementById("parkDetails");
+function getParkInfo() {
+    const container = document.getElementById("parkInfo");
     let parkHtml = "";
 
     intersecting.forEach(z => {
@@ -454,7 +441,7 @@ function getParkDetails() {
             if (k !== 'osm_id' && k !== 'name') {
                 const val = parseFloat(v);
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getFillColour(val)};"></div></div>`;
+                parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
             }
         });
         parkHtml += `</div>`;
@@ -464,7 +451,7 @@ function getParkDetails() {
         ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
             const val = parseFloat(hlthScores[k] ?? 0);
             const pct = ((val + 5) / 10 * 100).toFixed(1);
-            parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getFillColour(val)};"></div></div>`;
+            parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
         });
         parkHtml += `</div>`;
 
@@ -475,7 +462,7 @@ function getParkDetails() {
             const val = parseFloat(z.properties?.[key] ?? 0);
             const [minVal, maxVal] = parkPrescriptionRanges[k];
             const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
-            parkHtml += `${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getPrescriptionColour(val, minVal, maxVal)};"></div></div>`;
+            parkHtml += `${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`;
         });
         parkHtml += `</div>`;
 
@@ -497,39 +484,42 @@ function updateInfluenceZoneColours() {
     // Get all numeric values
     const values = influenceZones.map(f => parseFloat(f.properties?.[propKey])).filter(v => !isNaN(v));
     if (!values.length) return;
-
-    // Set quantiles (33%, 66%, 99%) as colour thresholds
-    const sorted = [...values].sort((a, b) => a - b);
-    const q1 = sorted[Math.floor(sorted.length / 3)];
-    const q2 = sorted[Math.floor((2 * sorted.length) / 3)];
-    influenceZoneColourThresholds = [q1, q2];
-
-    // Apply the styling to the layer
+    const [minVal, maxVal] = parkPrescriptionRanges[cat];
     influenceZoneLayer.setStyle(feature => {
         const val = parseFloat(feature.properties?.[propKey]);
         return {
-            color: !isNaN(val) ? getZoneColour(val, influenceZoneColourThresholds) : "gray",
-            weight: 2,
-            fillOpacity: 0.3
+            color: !isNaN(val) ? getColour(val, minVal, maxVal, true) : "gray",
+            weight: 4,
+            fillOpacity: 0.5
         };
     });
 }
 
-// Render colour legend labels
-const colourLabelsContainer = document.getElementById("colourLabels");
-for (let i = -7; i <= 7; i++) {
-    const label = document.createElement("span");
-    label.textContent = i;
-    colourLabelsContainer.appendChild(label);
-}
+// Score labels
+const scoreLabels = document.getElementById("colourLabelsScores");
+scoreLabels.innerHTML = "";
+["-5", "-4", "-3", "-2", "-1", "0", "1", "2", "3", "4", "5"].forEach(val => {
+    const span = document.createElement("span");
+    span.textContent = val;
+    scoreLabels.appendChild(span);
+});
 
-// Update LSOA and zone colouring on new health category selection
+// Prescription count labels
+const prescriptionLabels = document.getElementById("colourLabelsPrescriptions");
+prescriptionLabels.innerHTML = "";
+["High", "Average", "Low"].forEach(label => {
+    const span = document.createElement("span");
+    span.textContent = label;
+    prescriptionLabels.appendChild(span);
+});
+
+// Update Lsoa and zone colouring on new health category selection
 const categorySelector = document.getElementById("healthCategorySelect");
 categorySelector?.addEventListener("change", () => {
     const cat = categorySelector.value;
     lsoaLayer.eachLayer(layer => {
         const score = parseFloat(layer.feature.properties?.healthScores?.[cat]);
-        layer.setStyle({ fillColor: !isNaN(score) ? getFillColour(score) : "#cccccc" });
+        layer.setStyle({ fillColor: !isNaN(score) ? getColour(score, -5, 5) : "#cccccc" });
     });
     updateInfluenceZoneColours();
 });
@@ -541,9 +531,9 @@ document.getElementById("toggleParkInfo").addEventListener("click", () => {
         alert("Please select an LSOA region first.");
         return;
     }
-    const container = document.getElementById("parkDetails");
+    const container = document.getElementById("parkInfo");
     if (container.style.display === "none") {
-        getParkDetails();
+        getParkInfo();
         container.style.display = "block";
         container.scrollIntoView({ behavior: "smooth" });
         document.getElementById("toggleParkInfo").textContent = "Hide Park Info";
@@ -577,9 +567,9 @@ document.getElementById("clearLsoaSelection").addEventListener("click", () => {
     window.parkMarkers = [];
 
     // Clear info panels
-    document.getElementById("parkInfo").innerHTML = "<em>Click on a LSOA to get information...</em>";
-    document.getElementById("parkDetails").innerHTML = "";
-    document.getElementById("parkDetails").style.display = "none";
+    document.getElementById("lsoaInfo").innerHTML = "<em>Click on a LSOA to get information...</em>";
+    document.getElementById("parkInfo").innerHTML = "";
+    document.getElementById("parkInfo").style.display = "none";
 
     // Reset buttons
     document.getElementById("toggleParkInfo").textContent = "Show Park Info";

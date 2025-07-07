@@ -28,7 +28,7 @@
             <option value="leeds">Leeds</option>
         </select>
     </label>
-    <label style="margin-left: 20px;"><strong>Health Score Category:</strong>
+    <label style="margin-left: 20px;"><strong>Health Outcome:</strong>
         <select id="healthCategorySelect">
             <option value="anxiety">Anxiety</option>
             <option value="asthma">Asthma</option>
@@ -44,7 +44,7 @@
 <div id="visualizationInfo">
     <h3>Information about the visualization</h3>
     <p>
-       LSOA = Lower Layer Super Output Area = geographical area used for statistical analysis. Every single geographical unit highlighted on the map is a LSOA.
+        LSOA = Lower Layer Super Output Area = geographical area used for statistical analysis. Every single geographical unit highlighted on the map is a LSOA.
     </p>
     <h4>Scoring:</h4>
     <p>
@@ -74,11 +74,18 @@
 <div id="map">
     <div id="legend">
         <div id="colourGradientBar"></div>
-        <div id="colourLabels"></div>
+        <div class="labelRow">
+            <span class="rowLabel">Scores:</span>
+            <div id="colourLabelsScores" class="valueLabels"></div>
+        </div>
+        <div class="labelRow">
+            <span class="rowLabel">Prescription Counts:</span>
+            <div id="colourLabelsPrescriptions" class="valueLabels"></div>
+        </div>
     </div>
 </div>
+<div id="lsoaInfo"></div>
 <div id="parkInfo"></div>
-<div id="parkDetails"></div>
 <script src="index.js"></script>
 </body>
 </html>
