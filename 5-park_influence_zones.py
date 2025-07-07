@@ -190,16 +190,18 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
             intersecting["lsoa_area"] = intersecting.geometry.area
             intersecting["weight"] = intersecting["intersection_area"] / intersecting["lsoa_area"]
 
-            # Compute the weighted totals (sums) of the prescription outcomes
+            # Compute the weighted averages of the prescription outcomes
             prescription_totals = {}
             for col in prescription_cols:
-                prescription_totals[col] = (intersecting[col] * intersecting["weight"]).sum()
+                weighted_sum = (intersecting[col] * intersecting["weight"]).sum()
+                weight_sum = intersecting["weight"].sum()
+                prescription_totals[col] = weighted_sum / weight_sum if weight_sum > 0 else 0
 
             zone_data = {
                 "osm_id": osm_id,
                 **prescription_totals
             }
-            # Output the park zone along with the prescription counts
+            # Output the park zone along with the average prescription counts
             zone_geom_final = gpd.GeoSeries([zone_geom_proj], crs=27700).to_crs(epsg=4326).iloc[0]
             zone = gpd.GeoDataFrame([zone_data], geometry=[zone_geom_final], crs="EPSG:4326")
             influence_zones.append(zone.iloc[0])
