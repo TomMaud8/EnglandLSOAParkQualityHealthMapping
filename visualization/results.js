@@ -7,11 +7,7 @@ const scoreSelect = document.getElementById("scoreCategorySelect");
 
 // Active page highlight in navigation bar
 const path = window.location.pathname;
-if (path.includes("summary")) {
-    document.getElementById("summaryLink").classList.add("active");
-} else {
-    document.getElementById("mapLink").classList.add("active");
-}
+document.getElementById(path.includes("results") ? "resultsLink" : "mapLink").classList.add("active");
 
 // Button for switching between showing top/lowest 100 ranked lsoas and parks in the tables
 let showTop = true;
@@ -106,10 +102,10 @@ function createScatterPlot(data, xLabel, yLabel) {
     g.append("g").call(d3.axisLeft(y));
 
     // Lsoa points
-    g.selectAll(".dot")
+    g.selectAll(".point")
         .data(data)
         .enter().append("circle")
-        .attr("class", "dot")
+        .attr("class", "point")
         .attr("cx", d => x(d.score))
         .attr("cy", d => y(d.burden))
         .attr("r", 4)
@@ -122,7 +118,7 @@ function createScatterPlot(data, xLabel, yLabel) {
                 .text(`${d.name} (${d.lsoa})`)
                 .attr("font-size", "12px")
                 .attr("font-weight", "bold")
-                .attr("fill", "#0077cc")
+                .attr("fill", "white")
                 .attr("pointer-events", "none");
         })
         .on("mouseout", () => g.selectAll(".hover-label").remove());

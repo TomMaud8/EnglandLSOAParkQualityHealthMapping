@@ -2,7 +2,7 @@
 
 // Highlight active page in navigation bar
 const path = window.location.pathname;
-document.getElementById(path.includes("summary") ? "summaryLink" : "mapLink").classList.add("active");
+document.getElementById(path.includes("results") ? "resultsLink" : "mapLink").classList.add("active");
 
 // Initializing prescription value ranges
 // Will be used to get the min/max ranges to show the values in a bar chart
@@ -273,7 +273,7 @@ function handleLsoaClick(feature) {
         });
     });
 
-    // Emphasize selected LSOA
+    // Emphasize selected lsoa
     if (feature.layerRef) {
         const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
         const score = parseFloat(feature.properties?.healthScores?.[cat]);
@@ -286,13 +286,13 @@ function handleLsoaClick(feature) {
         // Bring zones and parks forward
         parkLayer.bringToFront();
         influenceZoneLayer.bringToFront();
-        // Delay bringing the selected LSOA to the front
+        // Delay bringing the selected lsoa to the front
         setTimeout(() => {
             feature.layerRef.bringToFront();
         }, 0);
     }
 
-    // Populate LSOA information section
+    // Populate lsoa information section
     const name = feature.properties["lsoa_name"] || feature.properties["LSOA21NM"] || "Unnamed Region";
     const code = feature.properties.lsoa;
     const areaKm2 = (turf.area(feature) / 1e6).toFixed(2);
