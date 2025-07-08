@@ -23,8 +23,14 @@ function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+// Get cities from dropdown
+function getCities() {
+    const select = document.getElementById("citySelect");
+    return Array.from(select.options).map(option => option.value);
+}
+
 // Get the lsoa scores and prescription counts and combine them
-async function loadData(city, scoreType, scoreCategory, prescriptionCategory) {
+async function getLsoaData(city, scoreType, scoreCategory, prescriptionCategory) {
     const scorePath = `../results/scores/lsoas/${scoreType === "activity" ? "activities" : "health"}/lsoa_scores_${city}.csv`;
     const prescriptionPath = `../osmium_extractor/lsoas_geojson/${city}_lsoas_with_prescriptions.geojson`;
     const [scoreData, prescriptionGeo] = await Promise.all([
@@ -45,10 +51,65 @@ async function loadData(city, scoreType, scoreCategory, prescriptionCategory) {
         const lsoa = d.lsoa_code?.trim();
         const scoreVal = +d[scoreCategory];
         const match = prescriptionMap[lsoa];
+        const allScores = {};
+        [...activityCategories, ...healthCategories].forEach(cat => {
+            allScores[cat] = +d[cat];
+        });
         return (lsoa && !isNaN(scoreVal) && match !== undefined)
-            ? { lsoa, name: match.name, score: scoreVal, burden: match.burden }
+            ? {
+                lsoa,
+                name: match.name,
+                score: scoreVal,
+                burden: match.burden,
+                originalBurdenMap: Object.fromEntries(
+                    healthCategories.map(cat => [cat, +prescriptionGeo.features.find(f => f.properties["geography code"]?.trim() === lsoa)?.properties[`o_${cat}_quantity_per_capita`] || 0])
+                ),
+                ...allScores
+            }
             : null;
+
     }).filter(Boolean);
+}
+
+// Get park data
+async function getParkData(city, scoreType, scoreCategory, prescriptionCategory) {
+    const parkPath = `../results/scores/parks/${scoreType === "activity" ? "activities" : "health"}/park_scores_${city}.csv`;
+    const zonesPath = `../results/zones/influence_zones_${city}.geojson`;
+
+    const [scoreData, zoneData] = await Promise.all([
+        d3.csv(parkPath),
+        d3.json(zonesPath)
+    ]);
+
+    // Create prescription map for all health categories
+    const prescriptionMap = {};
+    zoneData.features.forEach(f => {
+        const id = f.properties.osm_id;
+        if (!prescriptionMap[id]) prescriptionMap[id] = {};
+        healthCategories.forEach(cat => {
+            const val = +f.properties[`o_${cat}_quantity_per_capita`];
+            if (!isNaN(val)) {
+                prescriptionMap[id][cat] = val;
+            }
+        });
+    });
+
+    // Return park score data
+    return scoreData.map(d => {
+        const allScores = {};
+        [...activityCategories, ...healthCategories].forEach(cat => {
+            allScores[cat] = +d[cat];
+        });
+
+        const parkName = d.name || "Unknown";
+
+        return {
+            ...allScores,
+            prescriptions: prescriptionMap[d.osm_id] || {},
+            name: parkName,
+            osm_id: d.osm_id
+        };
+    });
 }
 
 // Compute scatterplot linear regression
@@ -130,7 +191,7 @@ function createScatterPlot(data, xLabel, yLabel) {
         .attr("y1", y(reg.y1))
         .attr("x2", x(reg.x2))
         .attr("y2", y(reg.y2))
-        .attr("stroke", "red")
+        .attr("stroke", "green")
         .attr("stroke-width", 2)
         .attr("stroke-dasharray", "4,2");
 
@@ -141,7 +202,7 @@ function createScatterPlot(data, xLabel, yLabel) {
         .attr("text-anchor", "end")
         .attr("font-size", "16px")
         .attr("font-weight", "bold")
-        .attr("fill", "red")
+        .attr("fill", "green")
         .text(`y = ${reg.slope.toFixed(2)}x + ${reg.intercept.toFixed(2)} | r = ${reg.r.toFixed(2)} | R² = ${reg.rSquared.toFixed(2)}`);
 
     // X-axis label
@@ -164,21 +225,216 @@ function createScatterPlot(data, xLabel, yLabel) {
         .text(`${capitalize(yLabel)} Prescription Burden Per Capita`);
 }
 
-// Update ranking tables
-function updateTables(data, scoreCategory) {
-    // Get selected options
+// Bar chart rendering
+function renderBarChart(container, data, title, xField) {
+    const svg = d3.select(container);
+    svg.selectAll("*").remove();
+
+    const margin = { top: 50, right: 20, bottom: 50, left: 50 },
+        width = svg.node().clientWidth - margin.left - margin.right,
+        height = svg.node().clientHeight - margin.top - margin.bottom;
+
+    const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const subgroups = ["lsoa", "park"];
+    const groups = data.map(d => d[xField]);
+
+    const x0 = d3.scaleBand()
+        .domain(groups)
+        .range([0, width])
+        .padding(0.2);
+
+    const x1 = d3.scaleBand()
+        .domain(subgroups)
+        .range([0, x0.bandwidth()])
+        .padding(0.05);
+
+    const allValues = data.flatMap(d => [d.lsoa, d.park]);
+    const rawMin = d3.min(allValues);
+    const rawMax = d3.max(allValues);
+    const yMin = rawMin > 0 ? 0 : rawMin;
+    const yMax = rawMax < 0 ? 0 : rawMax;
+
+    const y = d3.scaleLinear()
+        .domain([yMin, yMax])
+        .range([height, 0])
+        .nice();
+
+    const color = d3.scaleOrdinal()
+        .domain(subgroups)
+        .range(["#1f77b4", "green"]);
+
+    // Axes
+    g.append("g")
+        .attr("transform", `translate(0,${height})`)
+        .call(d3.axisBottom(x0));
+
+    g.append("g")
+        .call(d3.axisLeft(y));
+
+    g.append("line")
+        .attr("x1", 0)
+        .attr("x2", width)
+        .attr("y1", y(0))
+        .attr("y2", y(0))
+        .attr("stroke", "#aaa")
+        .attr("stroke-width", 1)
+        .attr("stroke-dasharray", "2,2");
+
+    // Bars
+    g.append("g")
+        .selectAll("g")
+        .data(data)
+        .join("g")
+        .attr("transform", d => `translate(${x0(d[xField])},0)`)
+        .selectAll("rect")
+        .data(d => subgroups.map(key => ({ key, value: d[key] })))
+        .join("rect")
+        .attr("x", d => x1(d.key))
+        .attr("y", d => d.value >= 0 ? y(d.value) : y(0))
+        .attr("width", x1.bandwidth())
+        .attr("height", d => Math.abs(y(d.value) - y(0)))
+        .attr("fill", d => color(d.key));
+
+    // Chart title at the top
+    svg.append("text")
+        .attr("x", svg.node().clientWidth / 2)
+        .attr("y", margin.top / 2)
+        .attr("text-anchor", "middle")
+        .attr("font-size", "16px")
+        .attr("font-weight", "bold")
+        .attr("fill", "#f0f0f0")
+        .text(title);
+
+    // Legend
+    const legend = svg.append("g")
+        .attr("transform", `translate(${svg.node().clientWidth - 80}, 10)`);
+
+    legend.selectAll("rect")
+        .data(subgroups)
+        .enter()
+        .append("rect")
+        .attr("x", 0)
+        .attr("y", (d, i) => i * 18)
+        .attr("width", 14)
+        .attr("height", 14)
+        .attr("fill", d => color(d));
+
+    legend.selectAll("text")
+        .data(subgroups)
+        .enter()
+        .append("text")
+        .attr("x", 20)
+        .attr("y", (d, i) => i * 18 + 12)
+        .attr("fill", "#f0f0f0")
+        .style("font-size", "13px")
+        .text(d => d === "lsoa" ? "LSOAs" : "Parks");
+}
+
+// Get average scores and prescription counts for the selected city
+async function getCityAverages(city, scoreType, scoreCategory, prescriptionCategory) {
+    // Load data
+    const [lsoaData, parkData] = await Promise.all([
+        getLsoaData(city, scoreType, scoreCategory, prescriptionCategory),
+        getParkData(city, scoreType, scoreCategory, prescriptionCategory)
+    ]);
+
+    // Group by prescription category for burden and score
+    const burdenByCat = healthCategories.map(cat => {
+        const field = `o_${cat}_quantity_per_capita`;
+        const lsoaAvg = d3.mean(lsoaData, d => d.originalBurdenMap?.[cat]);
+        const parkAvg = d3.mean(parkData.map(d => d.prescriptions[cat]).filter(v => !isNaN(v)));
+        return { category: cat, lsoa: lsoaAvg, park: parkAvg };
+    });
+
+    const selectedScoreCats = scoreType === "activity" ? activityCategories : healthCategories;
+    const scoreByCat = selectedScoreCats.map(cat => {
+        const lsoaAvg = d3.mean(lsoaData, d => +d[cat]);
+        const parkAvg = d3.mean(parkData.map(d => +d[cat]));
+        return { category: cat, lsoa: lsoaAvg, park: parkAvg };
+    });
+
+    renderBarChart(
+        "#cityAvgBurdenChart",
+        burdenByCat,
+        `Average Prescription Burden Per Capita in ${capitalize(city)}`,
+        "category"
+    );
+    renderBarChart(
+        "#cityAvgScoreChart",
+        scoreByCat,
+        `Average Scores in ${capitalize(city)}`,
+        "category"
+    );
+}
+
+// Compare average scores and prescription burdens across cities
+async function getCityComparisons(scoreType, scoreCategory, prescriptionCategory) {
+    const promises = getCities().map(async city => {
+        const lsoa = await getLsoaData(city, scoreType, scoreCategory, prescriptionCategory);
+        const park = await getParkData(city, scoreType, scoreCategory, prescriptionCategory);
+
+        // Average score across all relevant categories
+        const lsoaScoreAvg = d3.mean(lsoa, d => +d[scoreCategory]);
+        const parkScoreAvg = d3.mean(park, d => +d[scoreCategory]);
+
+        return {
+            city,
+            lsoaBurden: d3.mean(lsoa.map(d => d.burden)),
+            parkBurden: d3.mean(park.map(d => d.prescriptions[prescriptionCategory])),
+            lsoaScore: lsoaScoreAvg,
+            parkScore: parkScoreAvg
+        };
+    });
+
+    const results = await Promise.all(promises);
+    const burdenData = results.map(d => ({
+        category: d.city,
+        lsoa: +d.lsoaBurden,
+        park: +d.parkBurden
+    }));
+
+    const scoreData = results.map(d => ({
+        category: d.city,
+        lsoa: +d.lsoaScore,
+        park: +d.parkScore
+    }));
+    renderBarChart(
+        "#crossCityBurdenChart",
+        burdenData,
+        `Average ${capitalize(prescriptionCategory)} Prescriptions Per Capita Across Cities`,
+        "category"
+    );
+    renderBarChart(
+        "#crossCityScoreChart",
+        scoreData,
+        `Average ${capitalize(scoreCategory)} Score Across Cities`,
+        "category"
+    );
+}
+
+// Create the bar charts
+function createBarCharts(city, scoreType, scoreCategory, prescriptionCategory) {
+    getCityAverages(city, scoreType, scoreCategory, prescriptionCategory);
+    getCityComparisons(scoreType, scoreCategory, prescriptionCategory);
+}
+
+// Create ranking tables
+async function createTables(scoreCategory) {
     const city = document.getElementById("citySelect").value;
     const scoreType = document.querySelector("input[name='scoreType']:checked").value;
     const prescriptionCategory = document.getElementById("prescriptionCategorySelect").value;
 
-    // Update the column headers with the selected options
     const capitalCategory = prescriptionCategory.charAt(0).toUpperCase() + prescriptionCategory.slice(1);
     document.getElementById("lsoaPrescriptionHeader").textContent = `${capitalCategory} Prescription Count Per Capita`;
     document.getElementById("parkPrescriptionHeader").textContent = `Influence Zone Average ${capitalCategory} Prescription Count Per Capita`;
     document.getElementById("currentCategory").textContent = scoreCategory.charAt(0).toUpperCase() + scoreCategory.slice(1);
 
-    // Sort lsoa entries by score and select the top/lowest 100
-    const sortedLSOAs = [...data].sort((a, b) => showTop ? b.score - a.score : a.score - b.score).slice(0, 100);
+    // Load and filter LSOA data
+    const lsoaData = await getLsoaData(city, scoreType, scoreCategory, prescriptionCategory);
+    const sortedLSOAs = [...lsoaData]
+        .sort((a, b) => showTop ? b.score - a.score : a.score - b.score)
+        .slice(0, 100);
     const lsoaTbody = document.querySelector("#lsoaTable tbody");
     lsoaTbody.innerHTML = "";
     sortedLSOAs.forEach((d, i) => {
@@ -191,46 +447,28 @@ function updateTables(data, scoreCategory) {
             </tr>`;
     });
 
-    // Get park data - park scores and influence zone prescription burden
-    const parkPath = `../results/scores/parks/${scoreType === "activity" ? "activities" : "health"}/park_scores_${city}.csv`;
-    const zonesPath = `../results/zones/influence_zones_${city}.geojson`;
-    const prescriptionField = `o_${prescriptionCategory}_quantity_per_capita`;
+    // Load and filter park data
+    const parkData = await getParkData(city, scoreType, scoreCategory, prescriptionCategory);
+    const validParks = parkData.filter(p => !isNaN(p[scoreCategory]));
+    const sortedParks = validParks
+        .map(p => ({
+            name: p.name || p.osm_id || "Unknown",
+            score: +p[scoreCategory],
+            burden: +p.prescriptions[prescriptionCategory] || 0
+        }))
+        .sort((a, b) => showTop ? b.score - a.score : a.score - b.score)
+        .slice(0, 100);
 
-    Promise.all([
-        d3.csv(parkPath),
-        d3.json(zonesPath)
-    ]).then(([parkData, zones]) => {
-        const parkMap = {};
-        zones.features.forEach(f => {
-            const id = f.properties.osm_id;
-            const val = parseFloat(f.properties[prescriptionField] ?? 0);
-            if (!parkMap[id]) parkMap[id] = 0;
-            if (!isNaN(val)) parkMap[id] += val;
-        });
-        // Filter valid park scores and match them to the influence zone prescription burdens
-        const validParks = parkData.filter(p => p[scoreCategory] !== undefined && !isNaN(+p[scoreCategory]));
-        const sortedParks = validParks
-            .map(p => ({
-                name: p.name || p.osm_id || "Unknown",
-                score: +p[scoreCategory],
-                burden: parkMap[p.osm_id] !== undefined ? parkMap[p.osm_id] : 0
-            }))
-            .sort((a, b) => showTop ? b.score - a.score : a.score - b.score)
-            .slice(0, 100);
-        // Update the park table
-        const parkTbody = document.querySelector("#parkTable tbody");
-        parkTbody.innerHTML = "";
-        sortedParks.forEach((d, i) => {
-            parkTbody.innerHTML += `
-                <tr>
-                    <td>${i + 1}</td>
-                    <td>${d.name}</td>
-                    <td>${d.score.toFixed(3)}</td>
-                    <td>${d.burden.toFixed(2)}</td>
-                </tr>`;
-        });
-    }).catch(err => {
-        console.error("Error loading park data:", err);
+    const parkTbody = document.querySelector("#parkTable tbody");
+    parkTbody.innerHTML = "";
+    sortedParks.forEach((d, i) => {
+        parkTbody.innerHTML += `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${d.name}</td>
+                <td>${d.score.toFixed(3)}</td>
+                <td>${d.burden.toFixed(2)}</td>
+            </tr>`;
     });
 }
 
@@ -250,9 +488,10 @@ async function updateChart() {
     const scoreCategory = document.getElementById("scoreCategorySelect").value;
     const prescriptionCategory = document.getElementById("prescriptionCategorySelect").value;
 
-    const data = await loadData(city, scoreType, scoreCategory, prescriptionCategory);
+    const data = await getLsoaData(city, scoreType, scoreCategory, prescriptionCategory);
     createScatterPlot(data, scoreCategory, prescriptionCategory);
-    updateTables(data, scoreCategory);
+    createTables(scoreCategory);
+    createBarCharts(city, scoreType, scoreCategory, prescriptionCategory);
 }
 
 // Initial setup

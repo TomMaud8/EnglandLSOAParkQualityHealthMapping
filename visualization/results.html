@@ -15,15 +15,12 @@
         <a href="results.html" class="nav-link" id="resultsLink">Results</a>
     </nav>
 </div>
-
 <div id="controls">
     <label><strong>City:</strong>
         <select id="citySelect">
-            <option value="london">London</option>
             <option value="birmingham">Birmingham</option>
             <option value="manchester">Manchester</option>
             <option value="liverpool">Liverpool</option>
-            <option value="leeds">Leeds</option>
         </select>
     </label>
     <span style="padding-top: 5px;" class="toggle-group">
@@ -44,7 +41,6 @@
     </label>
     <button id="toggleVisualizationInfo">More Info</button>
 </div>
-
 <div id="visualizationInfo">
     <h3>Information about the visualization</h3>
     <h4>Scatterplot:</h4>
@@ -61,14 +57,21 @@
         table does the same but for parks in the city and the average prescription counts are shown per influence zone.
     </p>
 </div>
-
 <svg id="scatterPlot"></svg>
-
+<div id="barChartsContainer">
+    <div class="bar-chart-row">
+        <svg class="barChart" id="cityAvgBurdenChart"></svg>
+        <svg class="barChart" id="cityAvgScoreChart"></svg>
+    </div>
+    <div class="bar-chart-row">
+        <svg class="barChart" id="crossCityBurdenChart"></svg>
+        <svg class="barChart" id="crossCityScoreChart"></svg>
+    </div>
+</div>
 <div id="rankingControls">
     <h1 id="rankingTitle">Ranked LSOA Regions and Parks by <span id="currentCategory">Score</span> Score</h1>
     <button id="toggleRankingBtn">Show Lowest 100</button>
 </div>
-
 <div id="tablesContainer">
     <table id="lsoaTable">
         <thead><tr><th>Rank</th><th>LSOA Name</th><th>Score</th><th id="lsoaPrescriptionHeader">Prescriptions</th></tr></thead>
@@ -79,7 +82,6 @@
         <tbody></tbody>
     </table>
 </div>
-
 <script src="results.js"></script>
 </body>
 </html>
