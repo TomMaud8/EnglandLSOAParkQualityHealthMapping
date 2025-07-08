@@ -30,21 +30,28 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
     # Reproject lsoas to projected CRS for more accurate area calculations
     lsoa_gdf = lsoa_gdf.to_crs(epsg=27700)
 
-    # Load or cache the walkable city street network
+    # Get city boundary polygon
+    boundary_path = f"./osmium_extractor/cities_geojson/{city}.geojson"
+    if not os.path.exists(boundary_path):
+        raise FileNotFoundError(f"City boundary file not found at: {boundary_path}")
+    city_boundary = gpd.read_file(boundary_path)
+    city_polygon = city_boundary.unary_union
+
+    # Get the walkable city street network and cache it
     cache_path = os.path.join(cache_dir, f"{city}_network.graphml")
     if os.path.exists(cache_path):
         print("Loading cached street network...")
         G = ox.load_graphml(cache_path)
     else:
         print("Downloading and caching city street network...")
-        G = ox.graph_from_place(f"{city}, England", network_type='walk')
+        G = ox.graph_from_polygon(city_polygon, network_type='walk')
         ox.save_graphml(G, cache_path)
 
     # Project the graph to a planar CRS to get more accurate distances and travel times
     G_proj = ox.project_graph(G)
 
     # Compute the travel time for each edge
-    # Using the average human walking speef of 4.5 km/h
+    # Using the average human walking speed of 4.5 km/h
     walking_speed_mps = 4.5 * 1000 / 3600
     for u, v, k, data in G_proj.edges(keys=True, data=True):
         length = data.get('length', 1)
@@ -53,7 +60,7 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
     # Download land use polygons
     print("Downloading land use polygons...")
     tags = {'landuse': True}
-    landuse_gdf = ox.features_from_place(f"{city}, England", tags=tags)
+    landuse_gdf = ox.features_from_polygon(city_polygon, tags=tags)
     # Filter for residential and mixed-use areas - to get most likely areas where people live
     allowed_landuses = ['residential', 'mixed']
     landuse_gdf = landuse_gdf[landuse_gdf['landuse'].isin(allowed_landuses)]
@@ -63,9 +70,7 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
     park_dir = os.path.join(park_base_dir, city)
     park_files = [f for f in os.listdir(park_dir) if f.endswith(".geojson") and f.replace(".geojson", "").isdigit()]
     influence_zones = []
-    city_boundary = gpd.read_file(f"./osmium_extractor/cities_geojson/{city}.geojson")
-    # Merge city into ony polygon
-    city_union = city_boundary.geometry.unary_union
+    city_union = city_polygon
 
     # Check that the park geometries are not empty and actually fall within the city by their centroid
     filtered_park_files = []
