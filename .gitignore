@@ -1,4 +1,4 @@
 # Ignore repositories
 /cache
 /osmium_extractor/regions_geojson
-
+/data/medsat
