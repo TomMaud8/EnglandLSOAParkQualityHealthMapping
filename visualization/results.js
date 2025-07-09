@@ -230,25 +230,28 @@ function renderBarChart(container, data, title, xField) {
     const svg = d3.select(container);
     svg.selectAll("*").remove();
 
+    // Margin
     const margin = { top: 50, right: 20, bottom: 50, left: 50 },
         width = svg.node().clientWidth - margin.left - margin.right,
         height = svg.node().clientHeight - margin.top - margin.bottom;
 
+    // Defining groups and subgroups
     const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-
     const subgroups = ["lsoa", "park"];
     const groups = data.map(d => d[xField]);
 
+    // Primary x-axis scale - one band per group
     const x0 = d3.scaleBand()
         .domain(groups)
         .range([0, width])
         .padding(0.2);
-
+    // Secondary x-axis scale - one band per subgroup
     const x1 = d3.scaleBand()
         .domain(subgroups)
         .range([0, x0.bandwidth()])
         .padding(0.05);
 
+    // Y-domain calculation
     const allValues = data.flatMap(d => [d.lsoa, d.park]);
     const rawMin = d3.min(allValues);
     const rawMax = d3.max(allValues);
@@ -264,14 +267,16 @@ function renderBarChart(container, data, title, xField) {
         .domain(subgroups)
         .range(["#1f77b4", "green"]);
 
-    // Axes
+    // X-axis
     g.append("g")
         .attr("transform", `translate(0,${height})`)
         .call(d3.axisBottom(x0));
 
+    // Y-axis
     g.append("g")
         .call(d3.axisLeft(y));
 
+    // Draw line at y=0
     g.append("line")
         .attr("x1", 0)
         .attr("x2", width)
@@ -296,7 +301,7 @@ function renderBarChart(container, data, title, xField) {
         .attr("height", d => Math.abs(y(d.value) - y(0)))
         .attr("fill", d => color(d.key));
 
-    // Chart title at the top
+    // Chart title
     svg.append("text")
         .attr("x", svg.node().clientWidth / 2)
         .attr("y", margin.top / 2)
@@ -339,14 +344,15 @@ async function getCityAverages(city, scoreType, scoreCategory, prescriptionCateg
         getParkData(city, scoreType, scoreCategory, prescriptionCategory)
     ]);
 
-    // Group by prescription category for burden and score
+    // Compute average prescription counts for each health burden
     const burdenByCat = healthCategories.map(cat => {
-        const field = `o_${cat}_quantity_per_capita`;
         const lsoaAvg = d3.mean(lsoaData, d => d.originalBurdenMap?.[cat]);
         const parkAvg = d3.mean(parkData.map(d => d.prescriptions[cat]).filter(v => !isNaN(v)));
         return { category: cat, lsoa: lsoaAvg, park: parkAvg };
     });
 
+    // Compute average score for each category
+    // Show scores for either activity or health category depending on user selection
     const selectedScoreCats = scoreType === "activity" ? activityCategories : healthCategories;
     const scoreByCat = selectedScoreCats.map(cat => {
         const lsoaAvg = d3.mean(lsoaData, d => +d[cat]);
@@ -354,6 +360,7 @@ async function getCityAverages(city, scoreType, scoreCategory, prescriptionCateg
         return { category: cat, lsoa: lsoaAvg, park: parkAvg };
     });
 
+    // Render bar charts
     renderBarChart(
         "#cityAvgBurdenChart",
         burdenByCat,
@@ -370,6 +377,7 @@ async function getCityAverages(city, scoreType, scoreCategory, prescriptionCateg
 
 // Compare average scores and prescription burdens across cities
 async function getCityComparisons(scoreType, scoreCategory, prescriptionCategory) {
+    // Load data for each city
     const promises = getCities().map(async city => {
         const lsoa = await getLsoaData(city, scoreType, scoreCategory, prescriptionCategory);
         const park = await getParkData(city, scoreType, scoreCategory, prescriptionCategory);
@@ -387,18 +395,20 @@ async function getCityComparisons(scoreType, scoreCategory, prescriptionCategory
         };
     });
 
+    // Format results
     const results = await Promise.all(promises);
     const burdenData = results.map(d => ({
         category: d.city,
         lsoa: +d.lsoaBurden,
         park: +d.parkBurden
     }));
-
     const scoreData = results.map(d => ({
         category: d.city,
         lsoa: +d.lsoaScore,
         park: +d.parkScore
     }));
+
+    // Render bar charts
     renderBarChart(
         "#crossCityBurdenChart",
         burdenData,
@@ -415,7 +425,9 @@ async function getCityComparisons(scoreType, scoreCategory, prescriptionCategory
 
 // Create the bar charts
 function createBarCharts(city, scoreType, scoreCategory, prescriptionCategory) {
+    // Selected city bar charts
     getCityAverages(city, scoreType, scoreCategory, prescriptionCategory);
+    // Cross-city comparison bar charts
     getCityComparisons(scoreType, scoreCategory, prescriptionCategory);
 }
 

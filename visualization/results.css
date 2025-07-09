@@ -1,8 +1,12 @@
+/* Results page css */
+
+/* Global styles */
+
 html, body {
     margin: 0;
     padding: 0;
-    font-family: sans-serif;
     height: 100%;
+    font-family: sans-serif;
     background-color: #28282b;
     color: #f0f0f0;
 }
@@ -13,51 +17,16 @@ body {
     overflow-y: auto;
 }
 
-button, #citySelect, #scoreCategorySelect, #prescriptionCategorySelect {
-    border-radius: 5px;
-}
-
-#controls {
-    display: flex;
-    align-items: center;
-    padding: 0 0 0 10px;
-    background-color: #28282b;
-    color: #f0f0f0;
-}
-
-label {
-    margin-right: 20px;
-}
-
-.toggle-group {
-    margin-bottom: 10px;
-    font-weight: bold;
-}
-
-svg {
-    width: 99%;
-    padding-left: 10px;
-    height: 620px;
-}
-
-.point {
-    fill: steelblue;
-    opacity: 0.7;
-}
-
-.axis-label {
-    font-size: 14px;
-    font-weight: bold;
-}
+/* Header and navigation */
 
 #header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     padding: 10px 20px 10px 10px;
     background-color: #28282b;
     color: #f0f0f0;
-    flex-wrap: wrap;
 }
 
 #header h1 {
@@ -71,23 +40,107 @@ svg {
     gap: 20px;
     font-size: 15px;
     padding: 0;
-    min-width: auto;
     background-color: #28282b;
     color: #f0f0f0;
 }
 
-.nav-link {
+.navLink {
     text-decoration: none;
     font-weight: bold;
     padding: 4px 8px;
     color: #f0f0f0;
 }
 
-.nav-link.active {
+.navLink.active {
     color: #ffffff;
     background-color: #0077cc;
     border-radius: 4px;
 }
+
+/* Filter controls and info section */
+
+#controls {
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    background-color: #28282b;
+    color: #f0f0f0;
+}
+
+button, #citySelect, #scoreCategorySelect, #prescriptionCategorySelect {
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+label {
+    margin-right: 20px;
+}
+
+.toggle-group {
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+#visualizationInfo {
+    display: none;
+    padding-left: 10px;
+}
+
+#toggleVisualizationInfo {
+    margin-left: auto;
+    margin-right: 20px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#toggleVisualizationInfo.active {
+    background-color: #007bff;
+    color: white;
+    border: 1px solid #007bff;
+    border-radius: 4px;
+}
+
+/* Scatterplot */
+
+#scatterPlot {
+    width: 99%;
+    padding-left: 10px;
+    height: 630px;
+}
+
+.point {
+    fill: steelblue;
+    opacity: 0.7;
+}
+
+.axis-label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* Bar charts */
+
+#barChartsContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 0 10px;
+}
+
+.barChartRow {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+}
+
+.barChart {
+    width: 49%;
+    height: 300px;
+    background-color: #1e1e1e;
+}
+
+/* Tables */
 
 #rankingControls {
     display: flex;
@@ -101,29 +154,19 @@ svg {
     font-size: 20px;
 }
 
-#visualizationInfo {
-    display: none;
-    padding: 0 0 0 10px;
-}
-
-#toggleVisualizationInfo {
-    margin-left: auto;
-    margin-right: 20px;
+#toggleRankingBtn {
+    padding: 6px 12px;
+    font-size: 14px;
     font-weight: bold;
-}
-
-#toggleVisualizationInfo.active {
-    background-color: #007bff;
-    color: white;
-    border: 1px solid #007bff;
-    border-radius: 4px;
+    cursor: pointer;
+    border-radius: 5px;
 }
 
 #tablesContainer {
     display: flex;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px 10px;
+    padding: 10px;
     flex-wrap: wrap;
 }
 
@@ -145,30 +188,3 @@ th {
     background-color: #28282b;
     color: #f0f0f0;
 }
-
-#toggleRankingBtn {
-    padding: 6px 12px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-#barChartsContainer {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 0 10px;
-}
-
-.bar-chart-row {
-    display: flex;
-    gap: 10px;
-    justify-content: space-between;
-}
-
-.barChart {
-    width: 49%;
-    height: 300px;
-    background-color: #1e1e1e;
-}
-
-

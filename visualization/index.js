@@ -395,8 +395,8 @@ function handleLsoaClick(feature) {
 
                     const marker = L.marker([lat, lng], {
                         icon: L.divIcon({
-                            className: 'park-number-label',
-                            html: `<div class="number-label-box">${parkIndex}<div class="label-arrow"></div></div>`,
+                            className: 'parkNumberLabel',
+                            html: `<div class="numberLabelBox">${parkIndex}<div class="labelArrow"></div></div>`,
                             iconAnchor: [15, 35]
                         })
                     }).addTo(map);
