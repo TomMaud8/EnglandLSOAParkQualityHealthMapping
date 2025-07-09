@@ -445,7 +445,7 @@ function handleLsoaClick(feature) {
         const zoneStyle = {
             color: !isNaN(val) ? getColour(val, minVal, maxVal, true) : "gray",
             weight: 4,
-            fillOpacity: 0.5
+            fillOpacity: 0.7
         };
 
         const zoneFeature = L.geoJSON(z, {
@@ -526,7 +526,7 @@ function updateInfluenceZoneColours() {
         return {
             color: !isNaN(val) ? getColour(val, minVal, maxVal, true) : "gray",
             weight: 4,
-            fillOpacity: 0.5
+            fillOpacity: 0.7
         };
     });
 }
@@ -569,7 +569,7 @@ function handleParkClick(e) {
         const style = {
             color: isSelected ? "black" : fillColor,
             weight: 4,
-            fillOpacity: isSelected ? 0.7 : 0.5,
+            fillOpacity: 0.7,
             fillColor: fillColor
         };
         layer.setStyle(style);
@@ -642,7 +642,7 @@ function resetParkSelectionHighlight() {
         layer.setStyle({
             color: fillColor,
             weight: 4,
-            fillOpacity: 0.5,
+            fillOpacity: 0.7,
             fillColor: fillColor
         });
     });
@@ -689,13 +689,21 @@ prescriptionLabels.innerHTML = "";
     prescriptionLabels.appendChild(span);
 });
 
-// Update Lsoa and zone colouring on new health category selection
+// Update lsoa and zone colouring on new health category selection
 const categorySelector = document.getElementById("healthCategorySelect");
 categorySelector?.addEventListener("change", () => {
     const cat = categorySelector.value;
     lsoaLayer.eachLayer(layer => {
         const score = parseFloat(layer.feature.properties?.healthScores?.[cat]);
-        layer.setStyle({ fillColor: !isNaN(score) ? getColour(score, -5, 5) : "#cccccc" });
+        const fillColor = !isNaN(score) ? getColour(score, -5, 5) : "#cccccc";
+        // If lsoa is selected keep all other lsoa regions transparent
+        const isSelected = lsoaPoly && lsoaPoly.properties.lsoa === layer.feature.properties.lsoa;
+        layer.setStyle({
+            fillColor,
+            fillOpacity: isSelected ? 0.9 : (lsoaPoly ? 0 : 0.7),
+            weight: isSelected ? 4 : 1,
+            color: "black"
+        });
     });
     updateInfluenceZoneColours();
 });
