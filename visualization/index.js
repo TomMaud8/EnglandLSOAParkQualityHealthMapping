@@ -46,21 +46,27 @@ function capitalize(str) {
 // Main colour function for scores and influence zones
 function getColour(value, min = -5, max = 5, reverse = false) {
     if (isNaN(value)) return "#ccc";
+
     const clamped = Math.max(min, Math.min(max, value));
     const ratio = (clamped - min) / (max - min);
 
-    // Standard score scale: red → yellow → blue
-    const scale1 = d3.interpolateRgb("#b2182b", "#ffffbf"); // red → yellow
-    const scale2 = d3.interpolateRgb("#ffffbf", "#2166ac"); // yellow → blue
+    const darkRed = "#67000d";   // dark red
+    const white = "#ffffff";
+    const darkBlue = "#08306b";  // dark blue
 
-    // Reversed prescription scale: blue → yellow → red
-    const revScale1 = d3.interpolateRgb("#2166ac", "#ffffbf"); // blue → yellow
-    const revScale2 = d3.interpolateRgb("#ffffbf", "#b2182b"); // yellow → red
+    const redToWhite = d3.interpolateLab(darkRed, white);
+    const whiteToBlue = d3.interpolateLab(white, darkBlue);
+    const blueToWhite = d3.interpolateLab(darkBlue, white);
+    const whiteToRed = d3.interpolateLab(white, darkRed);
 
     if (reverse) {
-        return ratio < 0.5 ? revScale1(ratio * 2) : revScale2((ratio - 0.5) * 2);
+        return ratio < 0.5
+            ? blueToWhite(ratio * 2)
+            : whiteToRed((ratio - 0.5) * 2);
     } else {
-        return ratio < 0.5 ? scale1(ratio * 2) : scale2((ratio - 0.5) * 2);
+        return ratio < 0.5
+            ? redToWhite(ratio * 2)
+            : whiteToBlue((ratio - 0.5) * 2);
     }
 }
 
@@ -335,7 +341,7 @@ function handleLsoaClick(feature) {
         layer.setStyle({
             color: "black",
             weight: 0.5,
-            fillOpacity: 0,
+            fillOpacity: 0.7,
             fillColor: "#ffffff00"
         });
     });
