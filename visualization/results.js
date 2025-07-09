@@ -370,7 +370,7 @@ async function getCityAverages(city, scoreType, scoreCategory, prescriptionCateg
     renderBarChart(
         "#cityAvgScoreChart",
         scoreByCat,
-        `Average Scores in ${capitalize(city)}`,
+        `Average ${capitalize(scoreType)} Scores in ${capitalize(city)}`,
         "category"
     );
 }
