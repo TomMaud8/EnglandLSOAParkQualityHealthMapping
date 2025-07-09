@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "296586275",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { }, "geometry": { "type": "MultiPolygon", "coordinates": [ [ [ [ -0.2909662, 51.4547977 ], [ -0.2906736, 51.4546909 ], [ -0.2894709, 51.4557525 ], [ -0.2897548, 51.4560323 ], [ -0.2909662, 51.4547977 ] ] ] ] } }
+]
+}
