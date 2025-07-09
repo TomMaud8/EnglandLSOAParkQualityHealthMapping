@@ -51,7 +51,7 @@ html, body {
     border-radius: 4px;
 }
 
-/* Filter controls and info section */
+/* Filter controls and visualisation info section */
 
 button, #citySelect, #healthCategorySelect {
     border-radius: 5px;
@@ -197,6 +197,10 @@ button, #citySelect, #healthCategorySelect {
 
 /* Information panels */
 
+#colourInformation {
+    margin-left: 10px;
+}
+
 #lsoaInfo, #parkInfo {
     display: flex;
     flex-wrap: wrap;
@@ -238,6 +242,17 @@ button, #citySelect, #healthCategorySelect {
     top: 0;
     bottom: 0;
     background: green;
+}
+
+.selectedParkBlock {
+    background-color: #2e8b57 !important;
+    color: white !important;
+    padding: 10px;
+    border: none !important;
+}
+.selectedParkMarker .numberLabelBox {
+    background-color: green !important;
+    color: white !important;
 }
 
 
