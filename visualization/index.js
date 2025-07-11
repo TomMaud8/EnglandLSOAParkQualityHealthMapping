@@ -151,6 +151,8 @@ async function populateCityList() {
 // Get all city data for the selected city and update map
 async function getCityData(city) {
     currentCity = city;
+    // Display loading text
+    document.getElementById("loadingDataText").style.display = "block";
     // UI state reset
     lsoaPoly = null;
     intersecting = [];
@@ -263,6 +265,8 @@ async function getCityData(city) {
 
     // Get Leaflet to resize if container changed
     map.invalidateSize();
+    // Hide loading text
+    document.getElementById("loadingDataText").style.display = "none";
 }
 
 // Get park information

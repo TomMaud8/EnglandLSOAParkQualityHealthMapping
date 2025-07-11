@@ -89,6 +89,10 @@ button, #citySelect, #healthCategorySelect {
     cursor: pointer;
 }
 
+#loadingDataText {
+    margin-left: 10px;
+}
+
 #toggleVisualizationInfo.active {
     background-color: #007bff;
     color: white;
