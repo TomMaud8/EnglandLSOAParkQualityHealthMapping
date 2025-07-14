@@ -36,6 +36,10 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 document.addEventListener("DOMContentLoaded", () => {
     populateCityList();
     updateLegendColours();
+
+    // Always disable certain buttons on initial load
+    document.getElementById("toggleParkInfo").disabled = true;
+    document.getElementById("clearLsoaSelection").disabled = true;
 });
 
 // Utility function to capitalize first letter of a string
@@ -132,18 +136,10 @@ let intersecting = [], lsoaPoly = null;
 let parkActivityScores = {}, parkHealthScores = {};
 let allLsoas = [];
 let currentCity = null;
-let influenceZoneColourThresholds = [0, 0];
 
 // Get the list of supported cities
 async function populateCityList() {
     const select = document.getElementById("citySelect");
-
-    // Use the first option as the default city
-    const initialCity = select.options[0]?.value;
-    if (initialCity) {
-        getCityData(initialCity);
-    }
-
     // Update accordingly when new city is selected
     select.addEventListener("change", () => getCityData(select.value));
 }
@@ -151,7 +147,9 @@ async function populateCityList() {
 // Get all city data for the selected city and update map
 async function getCityData(city) {
     currentCity = city;
-    // Display loading text
+    // Display dynamic loading text
+    const londonNote = (city.toLowerCase() === "london") ? " (London may take up to 1 minute)" : "";
+    document.getElementById("loadingDataText").textContent = `Loading data for ${capitalize(city)}${londonNote}...`;
     document.getElementById("loadingDataText").style.display = "block";
     // UI state reset
     lsoaPoly = null;

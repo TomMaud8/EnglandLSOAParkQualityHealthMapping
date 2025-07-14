@@ -21,6 +21,7 @@
 <div id="controls">
     <label><strong>City:</strong>
         <select id="citySelect">
+            <option value="" disabled selected>Select a city</option>
             <option value="london">London</option>
             <option value="birmingham">Birmingham</option>
             <option value="manchester">Manchester</option>
@@ -41,7 +42,7 @@
     <button id="clearLsoaSelection">Clear LSOA Selection</button>
     <button id="toggleVisualizationInfo">More Info</button>
 </div>
-<p id="loadingDataText">Loading data (London may take up to 1 minute to load)...</p>
+<p id="loadingDataText"></p>
 <div id="visualizationInfo">
     <h3>Information about the visualization</h3>
     <p>
