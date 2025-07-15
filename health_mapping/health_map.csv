@@ -1,28 +1,20 @@
 Activity Category,Health Aspect,Specific Health Benefit,Health Burden Improvement
-Physical,Cognitive Health,Dementia prevention,Depression
-,General Health,Longevity,Hypertension
-,Mental Health,Stress reduction,Hypertension
+Physical,Mental Health,Stress reduction,Hypertension
 ,,Depression prevention,Depression
 ,,Anxiety reduction,Anxiety
-,,Various,Depression
 ,,Mood improvement,Depression
 ,Physical Health,Weight reduction,Diabetes
 ,,Increase of physical activity,Diabetes
 ,,Blood pressure reduction,Hypertension
 ,,Diabetes prevention,Diabetes
-,,Various,Depression
 ,,Increase of leisure activities,Depression
 ,,Hypertension,Hypertension
 ,,Cardiovascular health improvements,Hypertension
 ,,Bone development,Diabetes
-,Social Health,Various,Depression
-,,Social cohesion,Depression
+,Social Health,Social cohesion,Depression
 ,Well-being,Increase restorative capacity,Depression
 ,,Enhanced social interactions,Depression
-,,Quality of life,Depression
-Nature,Cognitive Health,Dementia prevention,Depression
-,General Health,Lower morbidity,Hypertension
-,Mental Health,Positive emotions,Depression
+Nature,Mental Health,Positive emotions,Depression
 ,,Depression prevention,Depression
 ,,Anxiety reduction,Anxiety
 ,,Suicide prevention,Depression
@@ -32,7 +24,6 @@ Nature,Cognitive Health,Dementia prevention,Depression
 ,,Calmness,Anxiety
 ,,Stress reduction,Hypertension
 ,Physical Health,Mood improvement,Depression
-,,Improved ghq-12 scores,Depression
 ,,Blood pressure reduction,Hypertension
 ,,Antenatal health,Hypertension
 ,,Respiratory health,Asthma
@@ -40,14 +31,11 @@ Nature,Cognitive Health,Dementia prevention,Depression
 ,,Blood oxygen saturation,Asthma
 ,Social Health,Increased social capital,Depression
 ,,Social loneliness reduction,Depression
-,,Various,Depression
 ,,Social cohesion,Depression
 ,Well-being,Stress reduction,Hypertension
-,,Quality of life,Depression
 ,,Blood pressure reduction,Hypertension
 ,,Increase restorative capacity,Depression
 Environmental,Cognitive Health,Restorative effect against cognitive failures,Depression
-,General Health,Lower morbidity,Hypertension
 ,Mental Health,Stress reduction,Hypertension
 ,,Anxiety reduction,Anxiety
 ,,Improved sleep,Anxiety
@@ -62,31 +50,20 @@ Environmental,Cognitive Health,Restorative effect against cognitive failures,Dep
 ,Social Health,Access to healthy produce,Diabetes
 ,,Social cohesion,Depression
 ,Well-being,Nutritional diversity,Diabetes
-,,Quality of life,Depression
 ,,Improved sleep,Anxiety
 ,,Increase restorative capacity,Depression
-Social,Cognitive Health,Dementia prevention,Depression
-,,Restorative effect against cognitive failures,Depression
-,General Health,Longevity,Hypertension
+Social,Cognitive Health,Restorative effect against cognitive failures,Depression
 ,Mental Health,Mood improvement,Depression
 ,,Depression prevention,Depression
-,,Various,Depression
-,,Improved mental health inventory (mhi-5) scores,Depression
 ,,Stress reduction,Hypertension
 ,Physical Health,Access to healthy produce,Diabetes
-,,Various,Depression
 ,,Inflammation reduction,Diabetes
 ,,Increase of physical activity,Diabetes
 ,Social Health,Social cohesion,Depression
-,,Various,Depression
 ,,Access to healthy produce,Diabetes
 ,,Increased social capital,Depression
 ,,Social loneliness reduction,Depression
 ,,Improve sense of social belonging,Depression
 ,Well-being,Increase restorative capacity,Depression
-,,Quality of life,Depression
 ,,Enhanced social interactions,Depression
-Cultural,Cognitive Health,Dementia prevention,Depression
-,General Health,Various ,Depression
-,Physical Health,Increase of physical activity,Diabetes
-,Well-being,Quality of life,Depression
+Cultural,Physical Health,Increase of physical activity,Diabetes

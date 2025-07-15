@@ -3,7 +3,7 @@
 import pandas as pd
 
 # Load the CSV file
-file_path = "health_mapping.csv"
+file_path = "health_map.csv"
 df = pd.read_csv(file_path)
 
 # Fill down missing values in 'Activity Category'

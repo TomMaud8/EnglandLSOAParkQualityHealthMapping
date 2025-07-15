@@ -111,11 +111,11 @@ fwrite(wide_scores, output_file)
 # Health outcome weights - determined using health_weights.py in the health_mapping directory
 health_weights <- data.frame(
   variable = c("cultural", "environmental", "nature", "physical", "social"),
-  Anxiety = c(0.0, 0.210526, 0.153846, 0.047619, 0.0),
-  Asthma = c(0.0, 0.052632, 0.076923, 0.0, 0.0),
-  Depression = c(0.75, 0.315789, 0.5, 0.523810, 0.714286),
-  Diabetes = c(0.25, 0.263158, 0.038462, 0.190476, 0.190476),
-  Hypertension = c(0.0, 0.157895, 0.230769, 0.238095, 0.095238)
+  Anxiety = c(0.0, 0.23529411764705882, 0.19047619047619047, 0.06666666666666667, 0.0),
+  Asthma = c(0.0, 0.058823529411764705, 0.09523809523809523, 0.0, 0.0),
+  Depression = c(0.0, 0.29411764705882354, 0.42857142857142855, 0.4, 0.6428571428571429),
+  Diabetes = c(1.0, 0.29411764705882354, 0.047619047619047616, 0.26666666666666666, 0.2857142857142857),
+  Hypertension = c(0.0, 0.11764705882352941, 0.23809523809523808, 0.26666666666666666, 0.07142857142857142)
 )
 
 # Melt wide_scores to long format for joining
