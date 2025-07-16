@@ -77,11 +77,13 @@ function getColour(value, min = -5, max = 5, reverse = false) {
 // Set the legend colours
 function updateLegendColours() {
     const gradientBar = document.getElementById("colourGradientBar");
-    const stops = 100; // smoother gradient
+    // Smoothness of gradient
+    const stops = 100;
     let gradient = "linear-gradient(to right";
 
+    // Set to colours from the getColour function
     for (let i = 0; i <= stops; i++) {
-        const score = -5 + (i / stops) * 10; // range from -5 to 5
+        const score = -5 + (i / stops) * 10;
         const color = getColour(score, -5, 5);
         const pct = (i / stops) * 100;
         gradient += `, ${color} ${pct.toFixed(2)}%`;
@@ -289,7 +291,7 @@ function getParkInfo() {
             if (k !== 'osm_id' && k !== 'name') {
                 const val = parseFloat(v);
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
+                parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
             }
         });
         parkHtml += `</div>`;
@@ -299,7 +301,7 @@ function getParkInfo() {
         ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
             const val = parseFloat(hlthScores[k] ?? 0);
             const pct = ((val + 5) / 10 * 100).toFixed(1);
-            parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
+            parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
         });
         parkHtml += `</div>`;
 
@@ -310,7 +312,7 @@ function getParkInfo() {
             const val = parseFloat(z.properties?.[key] ?? 0);
             const [minVal, maxVal] = parkPrescriptionRanges[k];
             const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
-            parkHtml += `${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`;
+            parkHtml += `${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`;
         });
         parkHtml += `</div>`;
 
@@ -385,7 +387,7 @@ function handleLsoaClick(feature) {
             const val = parseFloat(v);
             if (!isNaN(val)) {
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
+                html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
             }
         }
     });
@@ -396,7 +398,7 @@ function handleLsoaClick(feature) {
     ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
         const val = parseFloat(feature.properties.healthScores?.[k] ?? 0);
         const pct = ((val + 5) / 10 * 100).toFixed(1);
-        html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
+        html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
     });
     html.push(`</div>`);
 
@@ -407,7 +409,7 @@ function handleLsoaClick(feature) {
         const val = parseFloat(feature.properties[key] ?? 0);
         const [minVal, maxVal] = lsoaPrescriptionRanges[k];
         const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
-        html.push(`${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="scoreBarContainer"><div class="scoreBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`);
+        html.push(`${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`);
     });
     html.push(`</div>`);
 
@@ -463,8 +465,8 @@ function handleLsoaClick(feature) {
                 const polys = data.features.filter(f => f.geometry.type.includes("Polygon"));
                 polys.forEach(p => {
                     if (!p.properties) p.properties = {};
-                    p.properties.osm_id = z.properties.osm_id; // Attach correct osm_id
-                    p.properties.name = z.properties.name;     // Optional: pass park name too
+                    p.properties.osm_id = z.properties.osm_id;
+                    p.properties.name = z.properties.name;
 
                     const layer = L.geoJSON(p, {
                         style: {

@@ -231,7 +231,7 @@ button, #citySelect, #healthCategorySelect {
     margin-top: 0;
 }
 
-.scoreBarContainer {
+.progressBarContainer {
     position: relative;
     background: #3a3a3a;
     height: 10px;
@@ -241,7 +241,7 @@ button, #citySelect, #healthCategorySelect {
     overflow: hidden;
 }
 
-.scoreBarFill {
+.progressBarFill {
     position: absolute;
     top: 0;
     bottom: 0;
