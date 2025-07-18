@@ -2,7 +2,7 @@
 
 // Score category definitions
 const activityCategories = ["physical", "nature", "social", "cultural", "environmental"];
-const healthCategories = ["diabetes", "depression", "anxiety", "asthma", "hypertension"];
+const healthCategories = ["anxiety", "asthma", "depression", "diabetes", "hypertension"];
 const scoreSelect = document.getElementById("scoreCategorySelect");
 
 // Active page highlight in navigation bar
