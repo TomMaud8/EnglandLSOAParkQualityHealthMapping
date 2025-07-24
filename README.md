@@ -1,6 +1,6 @@
-# Mapping Health Through Nature: Linking Quantified Park Qualities to Spatially Resolved Prescription Data
+# Mapping Health Through Nature: Linking Park Quality Health Scores to Spatially Resolved Prescription Data
 
-This file explains how the entire code pipeline can be used to generate all the data for the visualizations.
+This file explains what the code does, how it can be used and executed.
 
 ## Data
 
@@ -31,7 +31,7 @@ Nothing needs to be done here unless changes want to be made to the health mappi
 
 All files can be found in the `health_mapping` folder. 
 
-## Scripts:
+## Scripts
 
 This project only works with cities in England.
 
@@ -43,6 +43,23 @@ This project only works with cities in England.
 * `4-lsoas_with_prescriptions.py`: Obtain all LSOA regions with their summed 2019 and 2020 prescription counts per capita. Example invocation: `python 4-lsoas_with_prescriptions.py --city london`
 * `5-park_influence_zones.py`: Compute the park influence zones and their average prescription counts per capita. Example invocation: `python 5-park_influence_zones.py --city london`
 * `6-lsoa_scores.py`: Compute the LSOA health scores. Example invocation: `python 6-lsoa_scores.py --city london`
+
+## OSM Extractions
+
+The `osmium_extractor` folder contains all `geojson` and `pbf` files generated from the scripts.
+
+* `cities_geojson` contains all extracted cities
+* `lsoas_geojson` contains all extracted LSOAs with prescription data by city
+* `parks_geojson` contains all extracted parks by city
+* `regions_geojson` contains the extracted England region 
+
+## Results
+
+The `results` folder contains all the results generated from the scripts.
+
+* `fingerprints` contains all park fingerprints collected by city
+* `scores` contains all generated park/LSOA activity and health scores by city
+* `zones` contains all park influence zones with prescription values by city
 
 ## Visualization
 
