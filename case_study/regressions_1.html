@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Scatterplots for All Prescription Categories</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      background-color: #28282b;
+      color: #f0f0f0;
+    }
+
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      padding: 15px;
+      background-color: #28282b;
+      align-items: center;
+    }
+
+    select {
+      cursor: pointer;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    #scatterContainer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .plot-box {
+      flex: 0 1 calc(32% - 30px);
+      min-width: 360px;
+      max-width: 450px;
+    }
+
+    svg {
+      background-color: #1e1e1e;
+      border-radius: 8px;
+    }
+
+    .axis-label {
+      font-size: 14px;
+      font-weight: bold;
+      fill: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+<div id="controls">
+  <label><strong>City:</strong>
+    <select id="citySelect">
+      <option value="london" selected>London</option>
+      <option value="birmingham">Birmingham</option>
+      <option value="manchester">Manchester</option>
+      <option value="liverpool">Liverpool</option>
+      <option value="leeds">Leeds</option>
+      <option value="all">All</option>
+    </select>
+  </label>
+  <label><strong>Compare Against:</strong>
+    <select id="xAxisSelect">
+      <option value="score" selected>LSOA Scores</option>
+      <option value="income">Annual Income</option>
+      <option value="unemployment">Unemployment Rate</option>
+      <option value="deprivation">Household Deprivation</option>
+    </select>
+  </label>
+</div>
+<div id="scatterContainer"></div>
+<p>
+  These linear regression plots show the relationships between various factors and each of the five MedSat prescription
+  outcomes. The LSOA scores correspond to the derived park-related quality scores. The other options include socioeconomic
+  factors that are taken for each LSOA from the MedSat 2019 and 2020 point data files. The socioeconomic values are
+  presented as sums from the 2019 and 2020 datasets.
+</p>
+<script src="regressions_1.js"></script>
+</body>
+</html>

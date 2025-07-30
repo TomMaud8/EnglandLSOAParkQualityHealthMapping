@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quartile Filtered Scatterplots</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: sans-serif;
+      background-color: #28282b;
+      color: #f0f0f0;
+    }
+
+    #controls {
+      display: flex;
+      gap: 15px;
+      padding: 15px;
+      background-color: #28282b;
+      align-items: center;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    select {
+      cursor: pointer;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    #scatterContainer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 10px;
+    }
+
+    .plot-box {
+      flex: 0 1 calc(25% - 20px);
+      min-width: 330px;
+      max-width: 360px;
+    }
+
+    svg {
+      background-color: #1e1e1e;
+      border-radius: 8px;
+    }
+
+    .axis-label {
+      font-size: 14px;
+      font-weight: bold;
+      fill: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+<div id="controls">
+  <label><strong>City:</strong>
+    <select id="citySelect">
+      <option value="london" selected>London</option>
+      <option value="birmingham">Birmingham</option>
+      <option value="manchester">Manchester</option>
+      <option value="liverpool">Liverpool</option>
+      <option value="leeds">Leeds</option>
+      <option value="all">All</option>
+    </select>
+  </label>
+  <label><strong>Prescription:</strong>
+    <select id="prescriptionSelect">
+      <option value="anxiety" selected>Anxiety</option>
+      <option value="asthma">Asthma</option>
+      <option value="depression">Depression</option>
+      <option value="diabetes">Diabetes</option>
+      <option value="hypertension">Hypertension</option>
+    </select>
+  </label>
+</div>
+<div id="scatterContainer"></div>
+<div id="correlationTable"></div>
+<div id="correlationAveragesTable"></div>
+<p>
+  The linear regression plots here show the relationships between LSOA scores (x-axis) and prescription rates
+  per capita (y-axis) filtered by socio factor quartile scores. The quartiles correspond to relative LSOA value rankings.
+  Q1 = worst values and Q4 = best values. This means:
+</p>
+<ul>
+  <li>Net annual income: Q1 = most unemployed, Q4 = least unemployed</li>
+  <li>Household deprivation: Q1 = lest health households, Q4 = most healthy households</li>
+  <li>Net annual income: Q1 = lowest income, Q4 = highest income</li>
+</ul>
+<p>
+  The first table shows the city correlation scores in each quartile for each socioeconomic factor. The second table shows
+  the average correlation scores for each socioeconomic factor in the given city.
+</p>
+<script src="regressions_2.js"></script>
+</body>
+</html>
