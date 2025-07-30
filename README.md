@@ -61,7 +61,7 @@ The `results` folder contains all the results generated from the scripts.
 * `scores` contains all generated park/LSOA activity and health scores by city
 * `zones` contains all park influence zones with prescription values by city
 
-## Visualization
+## Visualisation
 
 The `visualization` folder contains a web-based interface to explore the data. It can be viewed by opening the `index.html` file.
 
@@ -71,7 +71,18 @@ Main page (Map):
 * `index.css` Styling
 * `index.js` Functionality
 
-Second page (Results)
+Second page (Results):
+
 * `results.html` Structure
 * `results.css` Styling
 * `results.js` Functionality
+
+## Case Study
+
+The `case_study` folder contains all the additional files that were only used to support the case study in the report.
+
+* `lsoa_data.py` extract all LSOA's with key socioeconomic factors within the selected city. The city-specific csv files are stored in the contained `data` folder.
+* `regressions_1.html` First case study visualisations. More data about these visualisations can be seen on the page.
+* `regressions_1.js` Functionality for `regressions_1.html`
+* `regressions_2.html` Second case study visualisations. More data about these visualisations can be seen on the page.
+* `regressions_2.js` Functionality for `regressions_2.html`
