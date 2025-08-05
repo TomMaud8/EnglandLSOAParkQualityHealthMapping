@@ -30,6 +30,10 @@ Scripts (the original code was taken and modified):
 * `3-park-scores.R`
 * `dependencies.R`
 
+Additional text files:
+
+* `requirements.txt`
+
 ## Data
 
 * `lexicon.csv` The lexicon of OSM tags and the corresponding health-promoting activity categories.
