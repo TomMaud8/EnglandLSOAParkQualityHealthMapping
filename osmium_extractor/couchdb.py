@@ -1,4 +1,4 @@
-# CouchDB helper class
+# CouchDB utility class
 # Original code is from project by Dietz et al.
 
 import couchdb

@@ -19,7 +19,7 @@ tableToggleBtn.addEventListener("click", () => {
 });
 
 // Capitalise first letter helper function
-function capitalize(str) {
+function capitalise(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
@@ -146,8 +146,8 @@ function computeLinearRegression(data) {
 }
 
 // Create the scatterplot
-function createScatterPlot(data, xLabel, yLabel) {
-    const svg = d3.select("#scatterPlot");
+function createScatterplot(data, xLabel, yLabel) {
+    const svg = d3.select("#scatterplot");
     svg.selectAll("*").remove();
 
     // margins
@@ -213,7 +213,7 @@ function createScatterPlot(data, xLabel, yLabel) {
         .attr("y", svg.node().clientHeight - 10)
         .style("text-anchor", "middle")
         .style("fill", "#f0f0f0")
-        .text(`${capitalize(xLabel)} Score`);
+        .text(`${capitalise(xLabel)} Score`);
 
     // Y-axis label
     svg.append("text")
@@ -223,7 +223,7 @@ function createScatterPlot(data, xLabel, yLabel) {
         .attr("y", 15)
         .style("text-anchor", "middle")
         .style("fill", "#f0f0f0")
-        .text(`${capitalize(yLabel)} Prescription Burden Per Capita`);
+        .text(`${capitalise(yLabel)} Prescription Burden Per Capita`);
 }
 
 // Bar chart rendering
@@ -365,13 +365,13 @@ async function getCityAverages(city, scoreType, scoreCategory, prescriptionCateg
     renderBarChart(
         "#cityAvgBurdenChart",
         burdenByCategory,
-        `Average Prescription Burden Per Capita in ${capitalize(city)}`,
+        `Average Prescription Burden Per Capita in ${capitalise(city)}`,
         "category"
     );
     renderBarChart(
         "#cityAvgScoreChart",
         scoreByCategory,
-        `Average ${capitalize(scoreType)} Scores in ${capitalize(city)}`,
+        `Average ${capitalise(scoreType)} Scores in ${capitalise(city)}`,
         "category"
     );
 }
@@ -413,13 +413,13 @@ async function getCityComparisons(scoreType, scoreCategory, prescriptionCategory
     renderBarChart(
         "#crossCityBurdenChart",
         burdenData,
-        `Average ${capitalize(prescriptionCategory)} Prescriptions Per Capita Across Cities`,
+        `Average ${capitalise(prescriptionCategory)} Prescriptions Per Capita Across Cities`,
         "category"
     );
     renderBarChart(
         "#crossCityScoreChart",
         scoreData,
-        `Average ${capitalize(scoreCategory)} Score Across Cities`,
+        `Average ${capitalise(scoreCategory)} Score Across Cities`,
         "category"
     );
 }
@@ -507,7 +507,7 @@ async function updateCharts() {
 
     const data = await getLsoaData(city, scoreType, scoreCategory, prescriptionCategory);
     // Scatterplot
-    createScatterPlot(data, scoreCategory, prescriptionCategory);
+    createScatterplot(data, scoreCategory, prescriptionCategory);
     // Bar Charts
     createBarCharts(city, scoreType, scoreCategory, prescriptionCategory);
     // Tables

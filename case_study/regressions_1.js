@@ -7,8 +7,8 @@ const citySelect = document.getElementById("citySelect");
 const xAxisSelect = document.getElementById("xAxisSelect");
 const prescriptionCategories = ["anxiety", "asthma", "depression", "diabetes", "hypertension"];
 
-// Letter capitalization helper function
-function capitalize(str) {
+// First letter capitalisation helper function
+function capitalise(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
@@ -30,7 +30,7 @@ async function getCityData(city, prescriptionCategory) {
 
     const prescriptionField = `o_${prescriptionCategory}_quantity_per_capita`;
 
-    // Map lsoa codes to name and corresponding prescription burdens
+    // Map lsoa codes to names and corresponding prescription burdens
     const geoMap = {};
     geoData.features.forEach(f => {
         const lsoa = f.properties["geography code"]?.trim();
@@ -107,7 +107,7 @@ function computeLinearRegression(data, xKey, yKey) {
 }
 
 // Create the scatterplot
-function createScatterPlot(container, data, xKey, xLabel, yLabel, title) {
+function createScatterplot(container, data, xKey, xLabel, yLabel, title) {
     const margin = { top: 40, right: 30, bottom: 50, left: 60 },
         width = 350,
         height = 250;
@@ -147,7 +147,7 @@ function createScatterPlot(container, data, xKey, xLabel, yLabel, title) {
         .attr("stroke-width", 2)
         .attr("stroke-dasharray", "4,2");
 
-    // Only show the correlation coefficient to reduce comlexity
+    // Only show the correlation coefficient to reduce complexity
     svg.append("text")
         .attr("x", width)
         .attr("y", -10)
@@ -191,7 +191,7 @@ async function updateCharts() {
 
         const filtered = data.filter(d => !isNaN(d[xKey]) && !isNaN(d.burden));
         if (filtered.length > 0) {
-            createScatterPlot(container, filtered, xKey, xLabel, "Prescription Burden", capitalize(prescription));
+            createScatterplot(container, filtered, xKey, xLabel, "Prescription Burden", capitalise(prescription));
         }
     }
 }

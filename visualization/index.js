@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // Utility function to capitalise first letter of a string
-function capitalize(str) {
+function capitalise(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
@@ -151,7 +151,7 @@ async function getCityData(city) {
     currentCity = city;
     // Display dynamic loading text
     const londonNote = (city.toLowerCase() === "london") ? " (London may take up to 1 minute)" : "";
-    document.getElementById("loadingDataText").textContent = `Loading data for ${capitalize(city)}${londonNote}...`;
+    document.getElementById("loadingDataText").textContent = `Loading data for ${capitalise(city)}${londonNote}...`;
     document.getElementById("loadingDataText").style.display = "block";
     // UI state reset
     lsoaPoly = null;
@@ -291,7 +291,7 @@ function getParkInfo() {
             if (k !== 'osm_id' && k !== 'name') {
                 const val = parseFloat(v);
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
+                parkHtml += `${capitalise(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
             }
         });
         parkHtml += `</div>`;
@@ -301,7 +301,7 @@ function getParkInfo() {
         ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
             const val = parseFloat(hlthScores[k] ?? 0);
             const pct = ((val + 5) / 10 * 100).toFixed(1);
-            parkHtml += `${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
+            parkHtml += `${capitalise(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`;
         });
         parkHtml += `</div>`;
 
@@ -312,7 +312,7 @@ function getParkInfo() {
             const val = parseFloat(z.properties?.[key] ?? 0);
             const [minVal, maxVal] = parkPrescriptionRanges[k];
             const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
-            parkHtml += `${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`;
+            parkHtml += `${capitalise(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`;
         });
         parkHtml += `</div>`;
         parkHtml += `</div>`;
@@ -386,7 +386,7 @@ function handleLsoaClick(feature) {
             const val = parseFloat(v);
             if (!isNaN(val)) {
                 const pct = ((val + 5) / 10 * 100).toFixed(1);
-                html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
+                html.push(`${capitalise(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
             }
         }
     });
@@ -397,7 +397,7 @@ function handleLsoaClick(feature) {
     ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
         const val = parseFloat(feature.properties.healthScores?.[k] ?? 0);
         const pct = ((val + 5) / 10 * 100).toFixed(1);
-        html.push(`${capitalize(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
+        html.push(`${capitalise(k)}: ${val.toFixed(3)}<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, -5, 5)};"></div></div>`);
     });
     html.push(`</div>`);
 
@@ -408,7 +408,7 @@ function handleLsoaClick(feature) {
         const val = parseFloat(feature.properties[key] ?? 0);
         const [minVal, maxVal] = lsoaPrescriptionRanges[k];
         const pct = (maxVal > minVal) ? ((val - minVal) / (maxVal - minVal) * 100).toFixed(1) : 0;
-        html.push(`${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`);
+        html.push(`${capitalise(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`);
     });
     html.push(`</div>`);
 
