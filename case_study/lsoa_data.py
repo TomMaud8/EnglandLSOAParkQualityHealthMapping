@@ -46,6 +46,7 @@ def get_lsoa_data(city):
     key_column = "geography code"
     name_column = "LSOA21NM"
 
+    # Load MedSat data
     print(f"Loading MedSat data for 2019 and 2020...")
     medsat_2019 = gpd.read_file(medsat_paths["2019"])
     medsat_2020 = gpd.read_file(medsat_paths["2020"])

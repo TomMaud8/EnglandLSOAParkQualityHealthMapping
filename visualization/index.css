@@ -74,7 +74,7 @@ button, #citySelect, #healthCategorySelect {
     font-weight: bold;
 }
 
-#toggleVisualizationInfo {
+#toggleVisualisationInfo {
     margin-left: auto;
 }
 
@@ -82,7 +82,7 @@ button, #citySelect, #healthCategorySelect {
     margin-left: 20px;
 }
 
-#toggleVisualizationInfo,
+#toggleVisualisationInfo,
 #toggleParkInfo {
     margin-right: 20px;
     font-weight: bold;
@@ -93,14 +93,14 @@ button, #citySelect, #healthCategorySelect {
     margin-left: 10px;
 }
 
-#toggleVisualizationInfo.active {
+#toggleVisualisationInfo.active {
     background-color: #007bff;
     color: white;
     border: 1px solid #007bff;
     border-radius: 4px;
 }
 
-#visualizationInfo {
+#visualisationInfo {
     display: none;
     padding-left: 10px;
 }

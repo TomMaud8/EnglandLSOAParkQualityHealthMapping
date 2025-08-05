@@ -1,9 +1,10 @@
+# Park fingerprint extraction
+# Original code is from project by Dietz et al.
+
 import argparse
 from collections import Counter
-
 import pandas as pd
 from tqdm import tqdm
-
 from osmium_extractor.couchdb import CouchDBUtil
 
 parser = argparse.ArgumentParser()
@@ -22,6 +23,7 @@ activity_categories = ["social", "physical", "cultural", "nature", "environmenta
 element_columns = [f"{cat}_elements" for cat in activity_categories]
 space_columns = [f"{cat}_spaces" for cat in activity_categories]
 
+# Element extraction
 def extract_elements(park):
     collected_elements = Counter()
     for node in park['elements']:
@@ -37,6 +39,7 @@ def extract_elements(park):
             collected_elements[act] += c / sum(node_tag_matched.values())
     return collected_elements
 
+# Space extraction
 def extract_spaces(park):
     collected_space = Counter()
     if 'children' not in park:
@@ -56,7 +59,7 @@ def extract_spaces(park):
                 collected_space[act] += (c / sum(way_tag_matched.values())) * float(way_area)
     return collected_space
 
-# Changed to be more generalized and loop over the dynamic columns
+# Changed to be more generalised and loop over the dynamic columns
 def adjust_overlaps(park_fingerprints):
     park_fingerprints = park_fingerprints.fillna(0)
     rs = park_fingerprints[~park_fingerprints['name'].isna()]

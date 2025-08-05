@@ -5,7 +5,7 @@
 const citySelect = document.getElementById("citySelect");
 const prescriptionSelect = document.getElementById("prescriptionSelect");
 const cities = ["london", "birmingham", "manchester", "liverpool", "leeds"];
-// Get the matching socio factor quartile scores
+// Get the matching socio factor quartile score labelings
 const socioFactors = [
     { key: "incomeScore", label: "Net Income" },
     { key: "unemploymentScore", label: "Unemployment" },

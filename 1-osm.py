@@ -1,13 +1,14 @@
+# City and park extraction
+# Original code is from project by Dietz et al.
+
 import argparse
 import os
 import subprocess
 import random
-
 import geopandas as gpd
 import osmium
 import requests
 from clint.textui import progress
-
 from osmium_extractor.city import City
 from osmium_extractor.couchdb import CouchDBUtil
 from osmium_extractor.osmium_handlers import CollectorHandler
@@ -67,6 +68,7 @@ except subprocess.CalledProcessError as e:
 shapes_file = gpd.read_file(f"{PBF_REGION}.geojson")
 
 # Limit feature functionality
+# Used for testing purposes
 # Get named parks
 all_parks = list(filter(lambda p: p.name, CITY.get_parks()))
 # If the limit parameter is specified then take a random sample of that many parks

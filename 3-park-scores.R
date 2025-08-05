@@ -1,3 +1,6 @@
+# Park scoring
+# Original code is from project by Dietz et al.
+
 suppressPackageStartupMessages(library(data.table))
 suppressPackageStartupMessages(library(plyr))
 suppressPackageStartupMessages(library(dplyr))

@@ -1,3 +1,6 @@
+# CouchDB helper class
+# Original code is from project by Dietz et al.
+
 import couchdb
 
 class CouchDBUtil:

@@ -1,10 +1,10 @@
-// Home (map) page js code
+// Index page js code
 
 // Highlight active page in navigation bar
 const path = window.location.pathname;
 document.getElementById(path.includes("results") ? "resultsLink" : "mapLink").classList.add("active");
 
-// Initializing prescription value ranges
+// Initialising prescription value ranges
 // Will be used to get the min/max ranges to show the values in a bar chart
 const lsoaPrescriptionRanges = initRange();
 const parkPrescriptionRanges = initRange();
@@ -26,7 +26,7 @@ let selectedParkId = null;
 let previouslySelectedZone = null;
 let selectedParkMarker = null;
 
-// Leaflet map initialization
+// Leaflet map initialisation
 const map = L.map("map").setView([53.5, -1.5], 6);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "© OpenStreetMap contributors"
@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("clearLsoaSelection").disabled = true;
 });
 
-// Utility function to capitalize first letter of a string
+// Utility function to capitalise first letter of a string
 function capitalize(str) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
@@ -210,7 +210,7 @@ async function getCityData(city) {
         parksByOsmId[f.properties.osm_id] = f.properties;
     });
 
-    // Fit map to the loaded LSOAs
+    // Fit map to the loaded lsoas
     if (transformedFeatures.length > 0) {
         const bounds = L.geoJSON(transformedFeatures).getBounds();
         map.fitBounds(bounds);
@@ -240,7 +240,6 @@ async function getCityData(city) {
         },
         interactive: false
     }).addTo(map);
-
 
     // Reset prescription ranges
     ['anxiety','asthma','depression','diabetes','hypertension'].forEach(k => {
@@ -274,6 +273,7 @@ function getParkInfo() {
     const container = document.getElementById("parkInfo");
     let parkHtml = "";
 
+    // Get data for parks that intersect the selected lsoa
     intersecting.forEach(z => {
         const actScores = parkActivityScores[z.properties.osm_id] || {};
         const parkNum = z.properties._parkIndex ?? '?';
@@ -315,7 +315,6 @@ function getParkInfo() {
             parkHtml += `${capitalize(k)}: ${val.toFixed(2)} prescriptions<br><div class="progressBarContainer"><div class="progressBarFill" style="width: ${pct}%; background-color: ${getColour(val, minVal, maxVal, true)};"></div></div>`;
         });
         parkHtml += `</div>`;
-
         parkHtml += `</div>`;
     });
 
@@ -328,7 +327,7 @@ function getParkInfo() {
 
 // Handle the click functionality for lsoas
 function handleLsoaClick(feature) {
-    // Get LSOA polygon
+    // Get lsoa polygon
     console.log("Clicked LSOA feature:", feature);
     lsoaPoly = feature;
     document.getElementById("toggleParkInfo").disabled = false;
@@ -340,7 +339,7 @@ function handleLsoaClick(feature) {
     const parkInfoWasVisible = parkContainer.style.display !== "none";
     parkContainer.innerHTML = "";
 
-    // Reset LSOA layer styles
+    // Reset lsoa layer styles
     lsoaLayer.eachLayer(layer => {
         layer.setStyle({
             color: "black",
@@ -352,8 +351,8 @@ function handleLsoaClick(feature) {
 
     // Emphasize selected lsoa
     if (feature.layerRef) {
-        const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
-        const score = parseFloat(feature.properties?.healthScores?.[cat]);
+        const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
+        const score = parseFloat(feature.properties?.healthScores?.[category]);
         feature.layerRef.setStyle({
             color: "black",
             weight: 4,
@@ -443,9 +442,9 @@ function handleLsoaClick(feature) {
             influenceZoneLayer.addTo(map);
         }
         // Add zone geometry
-        const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
-        const val = parseFloat(z.properties?.[`o_${cat}_quantity_per_capita`] ?? NaN);
-        const [minVal, maxVal] = parkPrescriptionRanges[cat];
+        const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
+        const val = parseFloat(z.properties?.[`o_${category}_quantity_per_capita`] ?? NaN);
+        const [minVal, maxVal] = parkPrescriptionRanges[category];
         const zoneStyle = {
             color: !isNaN(val) ? getColour(val, minVal, maxVal, true) : "gray",
             weight: 4,
@@ -458,7 +457,7 @@ function handleLsoaClick(feature) {
         });
         zoneFeature.eachLayer(layer => influenceZoneLayer.addLayer(layer));
 
-        // Fetch park polygons using the OSM ID
+        // Fetch park polygons using the osm id
         fetch(`../osmium_extractor/parks_geojson/${currentCity}/${z.properties.osm_id}.geojson`)
             .then(r => r.json())
             .then(data => {
@@ -518,13 +517,13 @@ function handleLsoaClick(feature) {
 
 // Update influence zone colouring
 function updateInfluenceZoneColours() {
-    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
-    const propKey = `o_${cat}_quantity_per_capita`;
+    const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
+    const propKey = `o_${category}_quantity_per_capita`;
 
     // Get all numeric values
     const values = influenceZones.map(f => parseFloat(f.properties?.[propKey])).filter(v => !isNaN(v));
     if (!values.length) return;
-    const [minVal, maxVal] = parkPrescriptionRanges[cat];
+    const [minVal, maxVal] = parkPrescriptionRanges[category];
     influenceZoneLayer.setStyle(feature => {
         const val = parseFloat(feature.properties?.[propKey]);
         return {
@@ -545,9 +544,9 @@ function handleParkClick(e) {
     selectedParkId = parkId;
 
     // Get selected health category and prescription range
-    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
-    const propKey = `o_${cat}_quantity_per_capita`;
-    const [minVal, maxVal] = parkPrescriptionRanges[cat];
+    const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
+    const propKey = `o_${category}_quantity_per_capita`;
+    const [minVal, maxVal] = parkPrescriptionRanges[category];
 
     // Restore previously selected zone styling
     if (previouslySelectedZone && previouslySelectedZone.feature) {
@@ -636,9 +635,9 @@ function highlightSelectedParkBlock() {
 // Reset selected park's zone styling
 function resetParkSelectionHighlight() {
     selectedParkId = null;
-    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
-    const propKey = `o_${cat}_quantity_per_capita`;
-    const [minVal, maxVal] = parkPrescriptionRanges[cat];
+    const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
+    const propKey = `o_${category}_quantity_per_capita`;
+    const [minVal, maxVal] = parkPrescriptionRanges[category];
 
     influenceZoneLayer.eachLayer(layer => {
         const val = parseFloat(layer.feature?.properties?.[propKey]);
@@ -696,9 +695,9 @@ prescriptionLabels.innerHTML = "";
 // Update lsoa and zone colouring on new health category selection
 const categorySelector = document.getElementById("healthCategorySelect");
 categorySelector?.addEventListener("change", () => {
-    const cat = categorySelector.value;
+    const category = categorySelector.value;
     lsoaLayer.eachLayer(layer => {
-        const score = parseFloat(layer.feature.properties?.healthScores?.[cat]);
+        const score = parseFloat(layer.feature.properties?.healthScores?.[category]);
         const fillColor = !isNaN(score) ? getColour(score, -5, 5) : "#cccccc";
         // If lsoa is selected keep all other lsoa regions transparent
         const isSelected = lsoaPoly && lsoaPoly.properties.lsoa === layer.feature.properties.lsoa;
@@ -741,9 +740,9 @@ document.getElementById("clearLsoaSelection").addEventListener("click", () => {
     resetParkSelectionHighlight();
 
     // Reset all lsoa polygon styles
-    const cat = document.getElementById("healthCategorySelect")?.value || "anxiety";
+    const category = document.getElementById("healthCategorySelect")?.value || "anxiety";
     lsoaLayer.eachLayer(layer => {
-        const score = parseFloat(layer.feature.properties?.healthScores?.[cat]);
+        const score = parseFloat(layer.feature.properties?.healthScores?.[category]);
         layer.setStyle({
             color: "black",
             weight: 1,
@@ -752,7 +751,7 @@ document.getElementById("clearLsoaSelection").addEventListener("click", () => {
         });
     });
 
-    // Clear all visualization information
+    // Clear all visualisation information
     influenceZoneLayer.clearLayers();
     parkLayer.clearLayers();
     if (window.parkMarkers) {
@@ -779,10 +778,10 @@ if (parkInfoToggle) {
     });
 }
 
-// Show/hide visualization information
-document.getElementById("toggleVisualizationInfo").addEventListener("click", () => {
-    const infoDiv = document.getElementById("visualizationInfo");
-    const button = document.getElementById("toggleVisualizationInfo");
+// Show/hide visualisation information
+document.getElementById("toggleVisualisationInfo").addEventListener("click", () => {
+    const infoDiv = document.getElementById("visualisationInfo");
+    const button = document.getElementById("toggleVisualisationInfo");
     const isVisible = infoDiv.style.display === "block";
     infoDiv.style.display = isVisible ? "none" : "block";
     button.classList.toggle("active", !isVisible);

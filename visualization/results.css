@@ -82,19 +82,19 @@ label {
     font-weight: bold;
 }
 
-#visualizationInfo {
+#visualisationInfo {
     display: none;
     padding-left: 10px;
 }
 
-#toggleVisualizationInfo {
+#toggleVisualisationInfo {
     margin-left: auto;
     margin-right: 20px;
     font-weight: bold;
     cursor: pointer;
 }
 
-#toggleVisualizationInfo.active {
+#toggleVisualisationInfo.active {
     background-color: #007bff;
     color: white;
     border: 1px solid #007bff;

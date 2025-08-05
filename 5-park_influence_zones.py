@@ -1,4 +1,4 @@
-# Python script to compute the park influence zones and get the area-weighted prescription totals within each zone
+# Script to compute the park influence zones and get the area-weighted prescription totals within each zone
 
 import os
 import argparse
@@ -215,7 +215,7 @@ def compute_influence_zones(city, output_dir="./results/zones", park_base_dir=".
             print(f"Error generating zone for park {osm_id}: {e}")
             continue
 
-    # Output all the park influence zones and prescription counts into one geodataframe
+    # Output all the park influence zones and prescription counts into one geo data frame
     if influence_zones:
         result_gdf = gpd.GeoDataFrame(influence_zones)
         os.makedirs(output_dir, exist_ok=True)

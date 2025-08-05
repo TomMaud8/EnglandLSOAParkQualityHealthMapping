@@ -1,5 +1,7 @@
-import os
+# City helper class
+# Original code is from project by Dietz et al.
 
+import os
 import geopandas as gpd
 import osmium
 import shapely
@@ -7,11 +9,9 @@ import shapely.wkb
 from haversine import Unit, haversine
 from osmium import SimpleHandler
 from shapely import Point
-
 from osmium_extractor.osmium_handlers import ParkCollector
 
 wkbfab = osmium.geom.WKBFactory()
-
 
 class City:
     def __init__(self, name, osm_id, file, lat=0, lon=0, radius=0):

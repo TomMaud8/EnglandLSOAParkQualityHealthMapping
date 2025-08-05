@@ -1,5 +1,7 @@
 # Mapping Health Through Nature: Linking Park Quality Health Scores to Spatially Resolved Prescription Data
 
+I verify that I am the sole author of the programs contained in this archive, except where explicitly stated to the contrary. - Tom Maudling, 07/08/2025
+
 This file explains what the code does, how it can be used and executed.
 
 ## Data

@@ -1,4 +1,4 @@
-# Python script to extract all LSOA regions and their prescription data within a specified city
+# Script to extract all LSOA regions and their prescription data within a specified city
 # Extracted from the 2019 and 2020 MedSat point files
 
 import os
@@ -8,6 +8,7 @@ import warnings
 
 warnings.filterwarnings("ignore")
 
+# Main function
 def get_lsoas_with_prescriptions(city):
     # Paths to the 2019 and 2020 MedSat point data
     medsat_paths = {
@@ -77,7 +78,7 @@ def get_lsoas_with_prescriptions(city):
     print(f"Saved output to: {output_path}")
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Extract MedSat LSOA prescriptions for 2019 and 2020 using local city boundary")
+    parser = argparse.ArgumentParser(description="Extract MedSat city LSOA prescriptions for 2019 and 2020")
     parser.add_argument("--city", required=True, help="City name")
     args = parser.parse_args()
     get_lsoas_with_prescriptions(args.city)

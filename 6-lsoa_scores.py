@@ -1,4 +1,4 @@
-# Python script to calculate the city lsoa scores
+# Script to calculate the city lsoa scores
 
 import geopandas as gpd
 import pandas as pd
@@ -29,7 +29,7 @@ def compute_lsoa_scores(lsoa_gdf, zones_gdf, scores_df):
     # Get all the scoring columns
     score_columns = [col for col in scores_df.columns if col not in ['osm_id', 'name']]
 
-    # Ensure consistent osm_id types for both scoring dataframes
+    # Ensure consistent osm_id types for both scoring data frames
     zones_gdf['osm_id'] = zones_gdf['osm_id'].astype(str)
     scores_df['osm_id'] = scores_df['osm_id'].astype(str)
 
@@ -72,7 +72,7 @@ def compute_lsoa_scores(lsoa_gdf, zones_gdf, scores_df):
             }
             results.append(scores_accum)
 
-    # Return the dataframe with the results
+    # Return the data frame with the results
     df = pd.DataFrame(results)
     if not df.empty:
         cols = ["lsoa_code", "lsoa_name"] + [col for col in df.columns if col not in ["lsoa_code", "lsoa_name"]]
@@ -119,7 +119,7 @@ def main():
     os.makedirs(f"./results/scores/lsoas/health", exist_ok=True)
     health_scores.to_csv(f"./results/scores/lsoas/health/lsoa_scores_{city}.csv", index=False)
 
-    print("Done.")
+    print("Finished calculating scores.")
 
 if __name__ == "__main__":
     main()

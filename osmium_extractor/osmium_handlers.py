@@ -1,3 +1,6 @@
+# Osmium handler helper class
+# Original code is from project by Dietz et al.
+
 import geopandas as gpd
 import osmium
 import shapely
@@ -5,7 +8,6 @@ from haversine import haversine, Unit
 from shapely import Point
 
 wkbfab = osmium.geom.WKBFactory()
-
 
 class Park:
     def __init__(self, osm_id, name, tags):
@@ -21,7 +23,6 @@ class Park:
 
     def __repr__(self):
         return f"{self.name} -- osm_id: {self.osm_id}"
-
 
 class ParkCollectorHandler(osmium.SimpleHandler):
     def __init__(self, city_limits, lat=0, lon=0, radius=0):
@@ -58,7 +59,6 @@ class ParkCollectorHandler(osmium.SimpleHandler):
             except RuntimeError as e:
                 print(e)
 
-
 class ParkCollector:
     def __init__(self, file):
         self.file = file
@@ -67,7 +67,6 @@ class ParkCollector:
         h = ParkCollectorHandler(city_limits, lat, lon, radius)
         h.apply_file(self.file)
         return h.parks
-
 
 class CollectorHandler(osmium.SimpleHandler):
     def __init__(self, parent_area):
@@ -103,7 +102,6 @@ class CollectorHandler(osmium.SimpleHandler):
                         self.spaces.append((area.orig_id(), tags, intersection_area_ha))
         except RuntimeError as rte:
             print(rte)
-
 
 class AreaFind(osmium.SimpleHandler):
     def __init__(self, id_find):
