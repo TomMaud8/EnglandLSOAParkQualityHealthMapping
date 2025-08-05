@@ -94,9 +94,9 @@ The `results` folder contains all the results generated from the scripts.
 * `scores` contains all generated park/LSOA activity and health scores by city.
 * `zones` contains all park influence zones with prescription values by city.
 
-## Visualisations
+## Dashboard Visualisations
 
-The `visualization` folder contains a web-based interface to explore the data. It can be viewed by opening the `index.html` file.
+The `dashboard` folder contains the web-based interface to explore the data. It can be viewed by opening the `index.html` file.
 
 Main page (Map):
 
